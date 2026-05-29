@@ -4,8 +4,19 @@ import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { revokeWorkspaceInvite } from "@/app/actions/workspace-invites";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { TeamMemberActionsMenu } from "@/components/team/team-member-actions-menu";
 import { TeamMemberEditDrawer } from "@/components/team/team-member-edit-drawer";
@@ -60,49 +71,49 @@ export function TeamMembersTable({
 
   return (
     <>
-      <section className="app-card team-table-card">
-        <div className="team-table-wrap">
-          <table className="team-table">
-            <thead>
-              <tr>
-                <th>{t("columnUser")}</th>
-                <th>{t("columnRole")}</th>
-                <th>{t("columnStatus")}</th>
-                <th>{t("columnLastActive")}</th>
-                {canManage ? <th className="team-table-actions-head">{t("columnActions")}</th> : null}
-              </tr>
-            </thead>
-            <tbody>
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("columnUser")}</TableHead>
+                <TableHead>{t("columnRole")}</TableHead>
+                <TableHead>{t("columnStatus")}</TableHead>
+                <TableHead>{t("columnLastActive")}</TableHead>
+                {canManage ? <TableHead className="text-right">{t("columnActions")}</TableHead> : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filteredMembers.map((member) => {
                 const name = member.name || member.email || t("unknownMember");
                 return (
-                  <tr className="team-table-row" key={member.id}>
-                    <td>
-                      <div className="team-table-user">
+                  <TableRow key={member.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
                         <UserAvatar name={name} size="md" />
-                        <div>
-                          <p className="team-table-name">{name}</p>
-                          <p className="team-table-email">{member.email || "—"}</p>
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">{name}</p>
+                          <p className="truncate text-sm text-muted-foreground">{member.email || "—"}</p>
                         </div>
                       </div>
-                    </td>
-                    <td>{t(roleLabelKey(member.role))}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{t(roleLabelKey(member.role))}</TableCell>
+                    <TableCell>
                       <StatusBadge
                         kind="member"
                         label={member.status === "inactive" ? t("status.inactive") : t("status.active")}
                         value={member.status}
                       />
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {member.updatedAt ? (
                         <RelativeTime date={member.updatedAt} />
                       ) : (
-                        <span className="muted">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
-                    </td>
+                    </TableCell>
                     {canManage ? (
-                      <td className="team-table-actions-cell">
+                      <TableCell className="text-right">
                         <TeamMemberActionsMenu
                           actorRole={actorRole}
                           actorUserId={actorUserId}
@@ -110,35 +121,37 @@ export function TeamMembersTable({
                           member={member}
                           onEdit={() => setEditMember(member)}
                         />
-                      </td>
+                      </TableCell>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 );
               })}
               {filteredMembers.length === 0 ? (
-                <tr>
-                  <td className="team-table-empty" colSpan={canManage ? 5 : 4}>
-                    {t("emptyMembers")}
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={canManage ? 5 : 4}>
+                    <EmptyState className="border-0 bg-transparent" title={t("emptyMembers")} />
+                  </TableCell>
+                </TableRow>
               ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {canManage && invites.length > 0 ? (
-        <section className="app-card team-pending-invites">
-          <h2>{t("pendingInvitesTitle")}</h2>
-          <ul className="team-pending-invites-list">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("pendingInvitesTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+          <ul className="divide-y divide-border">
             {invites.map((invite) => (
-              <li key={invite.id}>
-                <div className="team-pending-invite-meta">
-                  <span>{invite.email}</span>
-                  <span className="muted">{t(`role.${invite.role ?? "member"}`)}</span>
+              <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0" key={invite.id}>
+                <div className="grid gap-1">
+                  <span className="font-medium">{invite.email}</span>
+                  <span className="text-sm text-muted-foreground">{t(`role.${invite.role ?? "member"}`)}</span>
                 </div>
-                <button
-                  className="text-button"
+                <Button
                   disabled={pending}
                   onClick={() => {
                     startTransition(async () => {
@@ -147,13 +160,15 @@ export function TeamMembersTable({
                     });
                   }}
                   type="button"
+                  variant="outline"
                 >
                   {t("revokeInvite")}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
-        </section>
+          </CardContent>
+        </Card>
       ) : null}
 
       <TeamMemberEditDrawer

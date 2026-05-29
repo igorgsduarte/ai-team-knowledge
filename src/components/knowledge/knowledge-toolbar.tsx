@@ -37,7 +37,11 @@ export function KnowledgeToolbar({
       authorId={authorId}
       authors={authors}
       extraFilters={
-        <select onChange={(event) => onTypeChange(event.target.value as "all" | KnowledgeType)} value={type}>
+        <select
+          className="h-10 rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+          onChange={(event) => onTypeChange(event.target.value as "all" | KnowledgeType)}
+          value={type}
+        >
           <option value="all">{t("filterAll")}</option>
           <option value="link">{t("filterLink")}</option>
           <option value="article">{t("filterArticle")}</option>

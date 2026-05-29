@@ -11,7 +11,10 @@ type MarkdownViewerProps = {
 
 export function MarkdownViewer({ value }: MarkdownViewerProps) {
   return (
-    <div className="markdown-viewer" data-color-mode="light">
+    <div
+      className="rounded-md border border-border bg-card p-4 text-sm leading-7 text-foreground"
+      data-color-mode="light"
+    >
       <MarkdownPreview source={value || ""} />
     </div>
   );

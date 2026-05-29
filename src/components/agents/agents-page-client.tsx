@@ -5,31 +5,37 @@ import { useTranslations } from "next-intl";
 import { AgentCard } from "@/components/agents/agent-card";
 import { AgentDetailDrawer } from "@/components/agents/agent-detail-drawer";
 import { EntityListToolbar } from "@/components/ui/entity-list-toolbar";
-import { collectAuthors, collectTags, matchesEntityFilters } from "@/lib/entity-list-filters";
+import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
 import type { Agent } from "@/lib/types/domain";
+
+type AgentCardView = {
+  agent: Agent;
+  authorName: string;
+  commentCount: number;
+  content: string;
+  searchText: string;
+};
 
 type AgentsPageClientProps = {
   authorNames: Record<string, string>;
-  cards: Array<{
-    agent: Agent;
-    commentCount: number;
-  }>;
+  authors: AuthorOption[];
+  cards: AgentCardView[];
   currentUserId: string;
+  tags: string[];
 };
 
-export function AgentsPageClient({ authorNames, cards, currentUserId }: AgentsPageClientProps) {
+export function AgentsPageClient({
+  authorNames,
+  authors,
+  cards,
+  currentUserId,
+  tags,
+}: AgentsPageClientProps) {
   const t = useTranslations("Agents");
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
-  const [selected, setSelected] = useState<Agent | null>(null);
-
-  const agents = useMemo(() => cards.map((card) => card.agent), [cards]);
-  const tagOptions = useMemo(() => collectTags(agents), [agents]);
-  const authorOptions = useMemo(
-    () => collectAuthors(agents, authorNames, t("unknownAuthor")),
-    [agents, authorNames, t]
-  );
+  const [selected, setSelected] = useState<AgentCardView | null>(null);
 
   const visible = useMemo(
     () =>
@@ -37,7 +43,7 @@ export function AgentsPageClient({ authorNames, cards, currentUserId }: AgentsPa
         matchesEntityFilters(
           card.agent,
           { authorId, query, tag },
-          (agent) => `${agent.name} ${agent.summary ?? ""} ${(agent.tags ?? []).join(" ")}`
+          () => card.searchText
         )
       ),
     [authorId, cards, query, tag]
@@ -47,32 +53,33 @@ export function AgentsPageClient({ authorNames, cards, currentUserId }: AgentsPa
     <>
       <EntityListToolbar
         authorId={authorId}
-        authors={authorOptions}
+        authors={authors}
         onAuthorChange={setAuthorId}
         onQueryChange={setQuery}
         onTagChange={setTag}
         query={query}
         searchPlaceholder={t("searchPlaceholder")}
         tag={tag}
-        tags={tagOptions}
+        tags={tags}
       />
       <section className="entity-list-grid">
         {visible.map((card) => (
           <AgentCard
             agent={card.agent}
-            authorName={authorNames[card.agent.createdBy] ?? t("unknownAuthor")}
+            authorName={card.authorName}
             commentCount={card.commentCount}
             currentUserId={currentUserId}
             key={card.agent.id}
-            onSelect={setSelected}
+            onSelect={() => setSelected(card)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
       </section>
       <AgentDetailDrawer
-        agent={selected}
-        authorName={selected ? authorNames[selected.createdBy] ?? t("unknownAuthor") : ""}
+        agent={selected?.agent ?? null}
+        authorName={selected?.authorName ?? ""}
         authorNames={authorNames}
+        content={selected?.content ?? ""}
         currentUserId={currentUserId}
         onOpenChange={(open) => {
           if (!open) {

@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { getSkillContent, updateSkill } from "@/app/actions/skills";
+import { updateSkill } from "@/app/actions/skills";
 import { EntityMarkdownDrawer } from "@/components/ui/entity-markdown-drawer";
 import type { Skill } from "@/lib/types/domain";
 
 type SkillDetailDrawerProps = {
   authorName: string;
   authorNames: Record<string, string>;
+  content: string;
   currentUserId: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -18,6 +18,7 @@ type SkillDetailDrawerProps = {
 export function SkillDetailDrawer({
   authorName,
   authorNames,
+  content,
   currentUserId,
   onOpenChange,
   open,
@@ -25,13 +26,6 @@ export function SkillDetailDrawer({
 }: SkillDetailDrawerProps) {
   const t = useTranslations("Skills");
   const editable = skill?.createdBy === currentUserId;
-
-  const loadContent = useCallback(async () => {
-    if (!skill) {
-      return null;
-    }
-    return getSkillContent(skill.id);
-  }, [skill]);
 
   if (!skill) {
     return null;
@@ -60,12 +54,12 @@ export function SkillDetailDrawer({
           </label>
         </>
       }
-      loadContent={loadContent}
+      loadContent={async () => content}
       loadingLabel={t("loadingContent")}
       onOpenChange={onOpenChange}
       onSave={(formData) => updateSkill(skill.id, formData)}
       open={open}
-      previewContent={skill.description ?? ""}
+      previewContent={content || skill.description || ""}
       saveLabel={t("save")}
       savingLabel={t("saving")}
       tags={skill.tags ?? []}

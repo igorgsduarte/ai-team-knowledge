@@ -3,7 +3,11 @@
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { updateWorkspaceMemberProfile } from "@/app/actions/team-members";
+import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { WorkspaceUserProfile } from "@/lib/repositories/users-repository";
 
 type TeamMemberEditDrawerProps = {
@@ -39,22 +43,22 @@ export function TeamMemberEditDrawer({ member, onOpenChange, open }: TeamMemberE
 
   return (
     <Drawer onOpenChange={onOpenChange} open={open} title={t("editDrawerTitle")}>
-      <form action={onSubmit} className="drawer-form">
-        <label>
-          {profileT("fieldName")}
-          <input defaultValue={member.name} name="name" required />
-        </label>
-        <label>
-          {profileT("fieldArea")}
-          <input defaultValue={member.area} name="area" />
-        </label>
-        <label>
-          {profileT("fieldBio")}
-          <textarea defaultValue={member.bio} name="bio" rows={5} />
-        </label>
-        <button className="primary-button" disabled={pending} type="submit">
+      <form action={onSubmit} className="grid gap-5">
+        <div className="grid gap-2">
+          <Label htmlFor="team-member-name">{profileT("fieldName")}</Label>
+          <Input defaultValue={member.name} id="team-member-name" name="name" required />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="team-member-area">{profileT("fieldArea")}</Label>
+          <Input defaultValue={member.area} id="team-member-area" name="area" />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="team-member-bio">{profileT("fieldBio")}</Label>
+          <Textarea defaultValue={member.bio} id="team-member-bio" name="bio" rows={5} />
+        </div>
+        <Button disabled={pending} type="submit">
           {pending ? profileT("saving") : profileT("saveProfile")}
-        </button>
+        </Button>
       </form>
     </Drawer>
   );

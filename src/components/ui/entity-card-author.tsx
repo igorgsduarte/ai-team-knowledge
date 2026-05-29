@@ -8,10 +8,10 @@ type EntityCardAuthorProps = {
 
 export function EntityCardAuthor({ authorName, createdAt }: EntityCardAuthorProps) {
   return (
-    <div className="board-card-author">
+    <div className="flex min-w-0 items-center gap-3">
       <UserAvatar name={authorName} />
-      <div>
-        <p className="font-semibold">{authorName}</p>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-foreground">{authorName}</p>
         <RelativeTime date={createdAt} />
       </div>
     </div>

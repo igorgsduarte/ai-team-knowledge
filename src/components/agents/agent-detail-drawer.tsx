@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { getAgentContent, updateAgent } from "@/app/actions/agents";
+import { updateAgent } from "@/app/actions/agents";
 import { EntityMarkdownDrawer } from "@/components/ui/entity-markdown-drawer";
 import type { Agent } from "@/lib/types/domain";
 
@@ -10,6 +9,7 @@ type AgentDetailDrawerProps = {
   agent: Agent | null;
   authorName: string;
   authorNames: Record<string, string>;
+  content: string;
   currentUserId: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -19,19 +19,13 @@ export function AgentDetailDrawer({
   agent,
   authorName,
   authorNames,
+  content,
   currentUserId,
   onOpenChange,
   open,
 }: AgentDetailDrawerProps) {
   const t = useTranslations("Agents");
   const editable = agent?.createdBy === currentUserId;
-
-  const loadContent = useCallback(async () => {
-    if (!agent) {
-      return null;
-    }
-    return getAgentContent(agent.id);
-  }, [agent]);
 
   if (!agent) {
     return null;
@@ -60,12 +54,12 @@ export function AgentDetailDrawer({
           </label>
         </>
       }
-      loadContent={loadContent}
+      loadContent={async () => content}
       loadingLabel={t("loadingContent")}
       onOpenChange={onOpenChange}
       onSave={(formData) => updateAgent(agent.id, formData)}
       open={open}
-      previewContent={agent.summary ?? ""}
+      previewContent={content || agent.summary || ""}
       saveLabel={t("save")}
       savingLabel={t("saving")}
       tags={agent.tags ?? []}

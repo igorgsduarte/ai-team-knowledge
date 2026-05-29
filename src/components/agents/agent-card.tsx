@@ -4,6 +4,8 @@ import { KeyboardEvent } from "react";
 import { MessageCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { deleteAgent } from "@/app/actions/agents";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntityCardAuthor } from "@/components/ui/entity-card-author";
 import { TagList } from "@/components/ui/tag-list";
 import { stripMarkdown } from "@/lib/markdown";
@@ -28,37 +30,39 @@ export function AgentCard({ agent, authorName, commentCount, currentUserId, onSe
   }
 
   return (
-    <article
-      className="list-card agent-card agent-card-selectable"
+    <Card
+      className="flex min-h-64 cursor-pointer flex-col transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
       onClick={() => onSelect(agent)}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
     >
-      <div className="list-card-header">
+      <CardHeader className="flex-row items-start justify-between gap-4">
         <EntityCardAuthor authorName={authorName} createdAt={agent.createdAt} />
-        <div className="board-card-actions">
+        <div className="flex items-center gap-2">
           {agent.createdBy === currentUserId ? (
             <form
               action={deleteAgent.bind(null, agent.id)}
               onClick={(event) => event.stopPropagation()}
             >
-              <button aria-label={t("delete")} className="icon-button" type="submit">
+              <Button aria-label={t("delete")} size="icon" type="submit" variant="ghost">
                 <Trash2 size={16} />
-              </button>
+              </Button>
             </form>
           ) : null}
         </div>
-      </div>
-      <h2 className="board-card-title">{agent.name}</h2>
-      <TagList tags={agent.tags ?? []} />
-      <p className="board-card-description">
-        {stripMarkdown(agent.summary || "") || t("noContent")}
-      </p>
-      <footer className="board-card-footer">
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <CardTitle>{agent.name}</CardTitle>
+        <TagList tags={agent.tags ?? []} />
+        <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
+          {stripMarkdown(agent.summary || "") || t("noContent")}
+        </p>
+      </CardContent>
+      <CardFooter className="gap-2 text-sm text-muted-foreground">
         <MessageCircle aria-hidden size={16} />
         <span>{t("comments", { count: commentCount })}</span>
-      </footer>
-    </article>
+      </CardFooter>
+    </Card>
   );
 }

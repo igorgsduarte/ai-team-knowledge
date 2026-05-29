@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { ProfileInfoCard } from "@/components/profile/profile-info-card";
 import { ProfileSkillsCard } from "@/components/profile/profile-skills-card";
 import { ProfileLanguageForm } from "@/components/profile-language-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { normalizeLocale, type AppLocale } from "@/i18n/locales";
 import { getAuthContext } from "@/lib/firebase/auth";
 import { skillsRepository } from "@/lib/repositories/skills-repository";
@@ -45,11 +46,15 @@ export default async function ProfilePage() {
           <ProfileInfoCard profile={{ ...profile, email: profile.email || auth.email }} />
           <div className="profile-side">
             <ProfileSkillsCard skills={skills} userSkills={userSkills} />
-            <section className="app-card">
-              <h2 className="mb-2 font-semibold">{t("languageTitle")}</h2>
-              <p className="mb-3 text-sm muted">{t("languageDescription")}</p>
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("languageTitle")}</CardTitle>
+                <CardDescription>{t("languageDescription")}</CardDescription>
+              </CardHeader>
+              <CardContent>
               <ProfileLanguageForm currentLocale={currentLocale} />
-            </section>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Input } from "@/components/ui/input";
 import type { AuthorOption } from "@/lib/entity-list-filters";
 
 type EntityListToolbarProps = {
@@ -32,15 +33,15 @@ export function EntityListToolbar({
   const t = useTranslations("Common");
 
   return (
-    <div className="entity-list-toolbar knowledge-toolbar">
-      <input
-        className="skills-search"
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_auto_auto_auto]">
+      <Input
         onChange={(event) => onQueryChange(event.target.value)}
         placeholder={searchPlaceholder}
         value={query}
       />
       <select
         aria-label={t("filterByTag")}
+        className="h-10 rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
         onChange={(event) => onTagChange(event.target.value)}
         value={tag}
       >
@@ -53,6 +54,7 @@ export function EntityListToolbar({
       </select>
       <select
         aria-label={t("filterByAuthor")}
+        className="h-10 rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
         onChange={(event) => onAuthorChange(event.target.value)}
         value={authorId}
       >

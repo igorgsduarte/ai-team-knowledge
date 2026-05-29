@@ -1,15 +1,15 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { getKnowledgeContent, updateKnowledge } from "@/app/actions/knowledge";
+import { updateKnowledge } from "@/app/actions/knowledge";
 import { EntityMarkdownDrawer } from "@/components/ui/entity-markdown-drawer";
 import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
 
 type KnowledgeDetailDrawerProps = {
   authorName: string;
   authorNames: Record<string, string>;
+  content: string;
   currentUserId: string;
   item: KnowledgeItem | null;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +19,7 @@ type KnowledgeDetailDrawerProps = {
 export function KnowledgeDetailDrawer({
   authorName,
   authorNames,
+  content,
   currentUserId,
   item,
   onOpenChange,
@@ -27,13 +28,6 @@ export function KnowledgeDetailDrawer({
   const t = useTranslations("Knowledge");
   const editable = item?.createdBy === currentUserId;
   const type: KnowledgeType = item?.type ?? "article";
-
-  const loadContent = useCallback(async () => {
-    if (!item) {
-      return null;
-    }
-    return getKnowledgeContent(item.id);
-  }, [item]);
 
   if (!item) {
     return null;
@@ -81,12 +75,12 @@ export function KnowledgeDetailDrawer({
           </label>
         </>
       }
-      loadContent={loadContent}
+      loadContent={async () => content}
       loadingLabel={t("loadingContent")}
       onOpenChange={onOpenChange}
       onSave={(formData) => updateKnowledge(item.id, formData)}
       open={open}
-      previewContent={item.summary ?? ""}
+      previewContent={content || item.summary || ""}
       saveLabel={t("save")}
       savingLabel={t("saving")}
       tags={item.tags}

@@ -4,6 +4,8 @@ import { ExternalLink, MessageCircle, Trash2 } from "lucide-react";
 import { KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { deleteKnowledge } from "@/app/actions/knowledge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntityCardAuthor } from "@/components/ui/entity-card-author";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TagList } from "@/components/ui/tag-list";
@@ -30,16 +32,16 @@ export function KnowledgeCard({ authorName, commentCount, currentUserId, item, o
   }
 
   return (
-    <article
-      className="list-card knowledge-card knowledge-card-selectable"
+    <Card
+      className="flex min-h-64 cursor-pointer flex-col transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
       onClick={() => onSelect(item)}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
     >
-      <div className="list-card-header">
+      <CardHeader className="flex-row items-start justify-between gap-4">
         <EntityCardAuthor authorName={authorName} createdAt={item.createdAt} />
-        <div className="board-card-actions">
+        <div className="flex items-center gap-2">
           <StatusBadge
             kind="knowledge"
             label={type === "link" ? t("typeLink") : t("typeArticle")}
@@ -50,34 +52,36 @@ export function KnowledgeCard({ authorName, commentCount, currentUserId, item, o
               action={deleteKnowledge.bind(null, item.id)}
               onClick={(event) => event.stopPropagation()}
             >
-              <button aria-label={t("delete")} className="icon-button" type="submit">
+              <Button aria-label={t("delete")} size="icon" type="submit" variant="ghost">
                 <Trash2 size={16} />
-              </button>
+              </Button>
             </form>
           ) : null}
         </div>
-      </div>
-      <h2 className="board-card-title">{item.title}</h2>
-      <TagList tags={item.tags} />
-      <p className="board-card-description">
-        {stripMarkdown(item.summary || item.body || "") || t("noContent")}
-      </p>
-      {type === "link" && item.url ? (
-        <a
-          className="knowledge-link"
-          href={item.url}
-          onClick={(event) => event.stopPropagation()}
-          rel="noreferrer"
-          target="_blank"
-        >
-          <ExternalLink size={14} />
-          {item.url}
-        </a>
-      ) : null}
-      <footer className="board-card-footer">
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <CardTitle>{item.title}</CardTitle>
+        <TagList tags={item.tags} />
+        <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
+          {stripMarkdown(item.summary || item.body || "") || t("noContent")}
+        </p>
+        {type === "link" && item.url ? (
+          <a
+            className="inline-flex items-center gap-2 break-all text-sm font-medium text-primary hover:underline"
+            href={item.url}
+            onClick={(event) => event.stopPropagation()}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <ExternalLink size={14} />
+            {item.url}
+          </a>
+        ) : null}
+      </CardContent>
+      <CardFooter className="gap-2 text-sm text-muted-foreground">
         <MessageCircle aria-hidden size={16} />
         <span>{t("comments", { count: commentCount })}</span>
-      </footer>
-    </article>
+      </CardFooter>
+    </Card>
   );
 }

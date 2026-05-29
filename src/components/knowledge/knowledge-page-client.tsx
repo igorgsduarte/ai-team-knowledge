@@ -5,40 +5,42 @@ import { useTranslations } from "next-intl";
 import { KnowledgeCard } from "@/components/knowledge/knowledge-card";
 import { KnowledgeDetailDrawer } from "@/components/knowledge/knowledge-detail-drawer";
 import { KnowledgeToolbar } from "@/components/knowledge/knowledge-toolbar";
-import { collectAuthors, collectTags, matchesEntityFilters } from "@/lib/entity-list-filters";
+import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
 import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
+
+type KnowledgeCardView = {
+  authorName: string;
+  commentCount: number;
+  content: string;
+  item: KnowledgeItem;
+  searchText: string;
+};
 
 type KnowledgePageClientProps = {
   authorNames: Record<string, string>;
-  cards: Array<{
-    authorName: string;
-    commentCount: number;
-    item: KnowledgeItem;
-  }>;
+  authors: AuthorOption[];
+  cards: KnowledgeCardView[];
   currentUserId: string;
+  tags: string[];
 };
 
 function matchesType(item: KnowledgeItem, type: "all" | KnowledgeType): boolean {
   return type === "all" || (item.type ?? "article") === type;
 }
 
-export function KnowledgePageClient({ authorNames, cards, currentUserId }: KnowledgePageClientProps) {
+export function KnowledgePageClient({
+  authorNames,
+  authors,
+  cards,
+  currentUserId,
+  tags,
+}: KnowledgePageClientProps) {
   const t = useTranslations("Knowledge");
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
   const [type, setType] = useState<"all" | KnowledgeType>("all");
-  const [selected, setSelected] = useState<{
-    authorName: string;
-    item: KnowledgeItem;
-  } | null>(null);
-
-  const items = useMemo(() => cards.map((card) => card.item), [cards]);
-  const tagOptions = useMemo(() => collectTags(items), [items]);
-  const authorOptions = useMemo(
-    () => collectAuthors(items, authorNames, t("unknownAuthor")),
-    [authorNames, items, t]
-  );
+  const [selected, setSelected] = useState<KnowledgeCardView | null>(null);
 
   const visible = useMemo(
     () =>
@@ -49,7 +51,7 @@ export function KnowledgePageClient({ authorNames, cards, currentUserId }: Knowl
         return matchesEntityFilters(
           card.item,
           { authorId, query, tag },
-          (item) => `${item.title} ${item.summary ?? ""} ${item.body ?? ""} ${item.tags.join(" ")}`
+          () => card.searchText
         );
       }),
     [authorId, cards, query, tag, type]
@@ -59,14 +61,14 @@ export function KnowledgePageClient({ authorNames, cards, currentUserId }: Knowl
     <>
       <KnowledgeToolbar
         authorId={authorId}
-        authors={authorOptions}
+        authors={authors}
         onAuthorChange={setAuthorId}
         onQueryChange={setQuery}
         onTagChange={setTag}
         onTypeChange={setType}
         query={query}
         tag={tag}
-        tags={tagOptions}
+        tags={tags}
         type={type}
       />
       <section className="entity-list-grid">
@@ -77,7 +79,7 @@ export function KnowledgePageClient({ authorNames, cards, currentUserId }: Knowl
             currentUserId={currentUserId}
             item={card.item}
             key={card.item.id}
-            onSelect={(item) => setSelected({ authorName: card.authorName, item })}
+            onSelect={() => setSelected(card)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
@@ -85,6 +87,7 @@ export function KnowledgePageClient({ authorNames, cards, currentUserId }: Knowl
       <KnowledgeDetailDrawer
         authorName={selected?.authorName ?? ""}
         authorNames={authorNames}
+        content={selected?.content ?? ""}
         currentUserId={currentUserId}
         item={selected?.item ?? null}
         onOpenChange={(open) => {

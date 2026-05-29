@@ -9,6 +9,7 @@ import { TagList } from "@/components/ui/tag-list";
 import { stripMarkdown } from "@/lib/markdown";
 import type { Skill, UserSkill } from "@/lib/types/domain";
 import { AddSkillButton } from "@/components/skills/add-skill-button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SkillCardProps = {
   authorName: string;
@@ -37,16 +38,16 @@ export function SkillCard({
   }
 
   return (
-    <article
-      className="list-card skill-card skill-card-selectable"
+    <Card
+      className="flex min-h-64 cursor-pointer flex-col transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
       onClick={() => onSelect(skill)}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
     >
-      <div className="list-card-header">
+      <CardHeader className="flex-row items-start justify-between gap-4">
         <EntityCardAuthor authorName={authorName} createdAt={skill.createdAt} />
-        <div className="board-card-actions" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
           {userSkill ? (
             <StatusBadge
               kind="skill"
@@ -57,19 +58,21 @@ export function SkillCard({
             <AddSkillButton skillId={skill.id} />
           )}
         </div>
-      </div>
-      <h2 className="board-card-title">{skill.name}</h2>
-      <p className="board-card-description">
-        {stripMarkdown(skill.description || skill.prompt || "") || t("noPrompt")}
-      </p>
-      <TagList tags={skill.tags ?? []} />
-      <footer className="board-card-footer">
-        <span className="muted text-sm">{t("memberCount", { count: memberCount })}</span>
-        <span className="board-card-footer-comments">
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <CardTitle>{skill.name}</CardTitle>
+        <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
+          {stripMarkdown(skill.description || skill.prompt || "") || t("noPrompt")}
+        </p>
+        <TagList tags={skill.tags ?? []} />
+      </CardContent>
+      <CardFooter className="justify-between gap-3 text-sm text-muted-foreground">
+        <span>{t("memberCount", { count: memberCount })}</span>
+        <span className="inline-flex items-center gap-2">
           <MessageCircle aria-hidden size={16} />
           <span>{t("comments", { count: commentCount })}</span>
         </span>
-      </footer>
-    </article>
+      </CardFooter>
+    </Card>
   );
 }

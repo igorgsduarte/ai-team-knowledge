@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { MarkdownViewer } from "@/components/ui/markdown-viewer";
@@ -8,6 +9,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { TagList } from "@/components/ui/tag-list";
 import { EntityCommentsSection } from "@/components/ui/entity-comments-section";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { Label } from "@/components/ui/label";
 import type { Comment } from "@/lib/types/domain";
 
 type EntityMarkdownDrawerProps = {
@@ -88,12 +90,12 @@ export function EntityMarkdownDrawer({
 
   return (
     <Drawer onOpenChange={onOpenChange} open={open} size="wide" title={drawerTitle}>
-      <div className="entity-drawer">
-        <div className="entity-drawer-meta">
-          <div className="board-card-author">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
             <UserAvatar name={authorName} />
-            <div>
-              <p className="font-semibold">{authorName}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{authorName}</p>
               <RelativeTime date={createdAt} />
             </div>
           </div>
@@ -103,19 +105,19 @@ export function EntityMarkdownDrawer({
         {extra}
 
         {editable ? (
-          <form action={handleSubmit} className="drawer-form">
+          <form action={handleSubmit} className="flex flex-col gap-5">
             {fields}
-            <div className="entity-drawer-field">
-              <span className="entity-drawer-field-label">{contentLabel}</span>
+            <div className="grid gap-2">
+              <Label>{contentLabel}</Label>
               <MarkdownEditor onChange={setContent} value={content} />
             </div>
-            <button className="primary-button" disabled={pending || loading} type="submit">
+            <Button className="self-start" disabled={pending || loading} type="submit">
               {pending ? savingLabel : saveLabel}
-            </button>
+            </Button>
           </form>
         ) : (
-          <div className="entity-drawer-view">
-            {loading ? <p className="muted">{loadingLabel}</p> : <MarkdownViewer value={content} />}
+          <div>
+            {loading ? <p className="text-sm text-muted-foreground">{loadingLabel}</p> : <MarkdownViewer value={content} />}
           </div>
         )}
 

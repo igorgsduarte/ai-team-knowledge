@@ -4,6 +4,14 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { createWorkspaceInvite, revokeWorkspaceInvite } from "@/app/actions/workspace-invites";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { WorkspaceMember } from "@/lib/types/domain";
 import type { WorkspaceInvite } from "@/lib/types/workspace-lifecycle";
 
@@ -19,15 +27,32 @@ export function WorkspaceMembersPanel({
   const [isPending, startTransition] = useTransition();
 
   return (
-    <section className="content-card space-y-4">
-      <h2>{t("membersTitle")}</h2>
-      <ul className="space-y-2">
-        {members.map((member) => (
-          <li key={member.userId}>
-            {member.userId} — {member.role}
-          </li>
-        ))}
-      </ul>
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("membersTitle")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-5">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("columnUser")}</TableHead>
+            <TableHead>{t("columnRole")}</TableHead>
+            <TableHead>{t("columnStatus")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {members.map((member) => (
+            <TableRow key={member.userId}>
+              <TableCell className="font-medium">{member.userId}</TableCell>
+              <TableCell>
+                <Badge variant={member.role === "owner" ? "default" : "secondary"}>{member.role}</Badge>
+              </TableCell>
+              <TableCell>{member.status ?? "active"}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Separator />
       <form
         action={(formData) => {
           startTransition(async () => {
@@ -37,29 +62,28 @@ export function WorkspaceMembersPanel({
         }}
         className="space-y-3"
       >
-        <div>
-          <label className="text-sm font-medium" htmlFor="invite-email">
-            {t("inviteEmailLabel")}
-          </label>
-          <input
-            className="w-full rounded border px-3 py-2"
+        <div className="grid gap-2">
+          <Label htmlFor="invite-email">{t("inviteEmailLabel")}</Label>
+          <Input
             id="invite-email"
             name="email"
             required
             type="email"
           />
         </div>
-        <button className="primary-button" disabled={isPending} type="submit">
+        <Button disabled={isPending} type="submit">
           {t("sendInvite")}
-        </button>
+        </Button>
       </form>
       {invites.length > 0 ? (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border">
           {invites.map((invite) => (
-            <li className="flex items-center justify-between gap-3" key={invite.id}>
-              <span>{invite.email}</span>
-              <button
-                className="text-sm"
+            <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={invite.id}>
+              <div className="grid gap-1">
+                <span className="font-medium">{invite.email}</span>
+                <span className="text-sm text-muted-foreground">{invite.role ?? "member"}</span>
+              </div>
+              <Button
                 disabled={isPending}
                 onClick={() => {
                   startTransition(async () => {
@@ -68,13 +92,17 @@ export function WorkspaceMembersPanel({
                   });
                 }}
                 type="button"
+                variant="outline"
               >
                 {t("revokeInvite")}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
-      ) : null}
-    </section>
+      ) : (
+        <EmptyState className="min-h-28" title={t("noPendingInvites")} />
+      )}
+      </CardContent>
+    </Card>
   );
 }

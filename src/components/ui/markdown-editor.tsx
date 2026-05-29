@@ -13,7 +13,10 @@ type MarkdownEditorProps = {
 
 export function MarkdownEditor({ height = 360, onChange, value }: MarkdownEditorProps) {
   return (
-    <div className="markdown-editor" data-color-mode="light">
+    <div
+      className="overflow-hidden rounded-md border border-input bg-card shadow-sm [&_.w-md-editor]:border-0 [&_.w-md-editor]:shadow-none [&_.w-md-editor-toolbar]:border-border"
+      data-color-mode="light"
+    >
       <MDEditor
         height={height}
         onChange={(next) => onChange(next ?? "")}

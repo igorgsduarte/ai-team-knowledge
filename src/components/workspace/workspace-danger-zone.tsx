@@ -8,6 +8,9 @@ import {
   restoreWorkspace,
   type WorkspaceStats,
 } from "@/app/actions/workspace-settings";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
   const t = useTranslations("WorkspaceSettings");
@@ -17,11 +20,13 @@ export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
 
   if (stats.status === "pending_deletion") {
     return (
-      <section className="content-card space-y-4">
-        <h2>{t("dangerTitle")}</h2>
-        <p>{t("pendingDeletion", { date: stats.purgeScheduledAt ?? "" })}</p>
-        <button
-          className="primary-button"
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle>{t("dangerTitle")}</CardTitle>
+          <CardDescription>{t("pendingDeletion", { date: stats.purgeScheduledAt ?? "" })}</CardDescription>
+        </CardHeader>
+        <CardContent>
+        <Button
           disabled={isPending}
           onClick={() => {
             startTransition(async () => {
@@ -32,23 +37,25 @@ export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
           type="button"
         >
           {t("restoreWorkspace")}
-        </button>
-      </section>
+        </Button>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <section className="content-card space-y-4">
-      <h2>{t("dangerTitle")}</h2>
-      <p>{t("deleteDescription")}</p>
-      <input
-        className="w-full rounded border px-3 py-2"
+    <Card className="border-destructive/40">
+      <CardHeader>
+        <CardTitle>{t("dangerTitle")}</CardTitle>
+        <CardDescription>{t("deleteDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+      <Input
         onChange={(event) => setConfirmName(event.target.value)}
         placeholder={stats.name}
         value={confirmName}
       />
-      <button
-        className="primary-button"
+      <Button
         disabled={isPending || confirmName !== stats.name}
         onClick={() => {
           startTransition(async () => {
@@ -57,9 +64,11 @@ export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
           });
         }}
         type="button"
+        variant="destructive"
       >
         {t("deleteWorkspace")}
-      </button>
-    </section>
+      </Button>
+      </CardContent>
+    </Card>
   );
 }

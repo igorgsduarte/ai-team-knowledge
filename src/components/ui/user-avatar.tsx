@@ -1,3 +1,6 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+
 type UserAvatarProps = {
   name: string;
   size?: "md" | "lg";
@@ -16,8 +19,8 @@ function initials(name: string): string {
 
 export function UserAvatar({ name, size = "md" }: UserAvatarProps) {
   return (
-    <span aria-hidden="true" className={`user-avatar user-avatar--${size}`}>
-      {initials(name)}
-    </span>
+    <Avatar aria-hidden="true" className={cn(size === "lg" ? "size-12" : "size-10")}>
+      <AvatarFallback className="bg-primary/10 text-primary">{initials(name)}</AvatarFallback>
+    </Avatar>
   );
 }

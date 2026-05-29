@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/page-header";
 import { TeamInviteDrawer } from "@/components/team/team-invite-drawer";
 import { TeamMembersTable } from "@/components/team/team-members-table";
+import { Input } from "@/components/ui/input";
 import type { WorkspaceUserProfile } from "@/lib/repositories/users-repository";
 import type { WorkspaceMemberRole } from "@/lib/types/domain";
 import type { WorkspaceInvite } from "@/lib/types/workspace-lifecycle";
@@ -34,8 +35,8 @@ export function TeamPageClient({
         subtitle={t("subtitle")}
         title={t("pageTitle")}
       />
-      <div className="team-toolbar">
-        <input
+      <div className="flex w-full max-w-md">
+        <Input
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("searchPlaceholder")}
           type="search"

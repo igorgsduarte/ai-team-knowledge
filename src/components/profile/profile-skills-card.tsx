@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { Skill, UserSkill, UserSkillLevel } from "@/lib/types/domain";
 
@@ -19,16 +21,19 @@ export async function ProfileSkillsCard({ skills, userSkills }: ProfileSkillsCar
   };
 
   return (
-    <section className="app-card profile-skills-card">
-      <h2 className="font-semibold">{profileT("mySkillsTitle", { count: userSkills.length })}</h2>
-      <div className="profile-skills-list">
+    <Card>
+      <CardHeader>
+        <CardTitle>{profileT("mySkillsTitle", { count: userSkills.length })}</CardTitle>
+      </CardHeader>
+      <CardContent>
+      <div className="grid gap-3">
         {userSkills.map((userSkill) => {
           const skill = skillMap.get(userSkill.skillId);
           if (!skill) {
             return null;
           }
           return (
-            <div className="profile-skill-row" key={userSkill.id}>
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2" key={userSkill.id}>
               <span>{skill.name}</span>
               <StatusBadge
                 kind="skill"
@@ -38,8 +43,9 @@ export async function ProfileSkillsCard({ skills, userSkills }: ProfileSkillsCar
             </div>
           );
         })}
-        {userSkills.length === 0 ? <p className="muted text-sm">{profileT("mySkillsEmpty")}</p> : null}
+        {userSkills.length === 0 ? <EmptyState title={profileT("mySkillsEmpty")} /> : null}
       </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -7,6 +7,19 @@ const records = {
   key: null as McpApiKeyRecord | null,
 };
 
+const authState = vi.hoisted(() => ({
+  requireAuthContext: vi.fn(async () => ({ userId: "admin-1", workspaceId: "w1" })),
+  requireWorkspaceAdmin: vi.fn(async () => ({ role: "admin", status: "active", userId: "admin-1" })),
+}));
+
+vi.mock("@/lib/firebase/auth", () => ({
+  requireAuthContext: authState.requireAuthContext,
+}));
+
+vi.mock("@/lib/firebase/workspace-access", () => ({
+  requireWorkspaceAdmin: authState.requireWorkspaceAdmin,
+}));
+
 vi.mock("@/lib/repositories/mcp-repository", () => ({
   mcpRepository: {
     async setWorkspaceMcp(input: McpWorkspaceSettings) {
@@ -32,6 +45,10 @@ vi.mock("@/lib/repositories/mcp-repository", () => ({
 describe("mcp connection", () => {
   beforeEach(() => {
     vi.resetModules();
+    authState.requireAuthContext.mockReset();
+    authState.requireAuthContext.mockResolvedValue({ userId: "admin-1", workspaceId: "w1" });
+    authState.requireWorkspaceAdmin.mockReset();
+    authState.requireWorkspaceAdmin.mockResolvedValue({ role: "admin", status: "active", userId: "admin-1" });
     records.settings = null;
     records.key = null;
   });
@@ -58,5 +75,25 @@ describe("mcp connection", () => {
 
     const result = await validateMcpConnection({ workspaceId: "w1", apiKey: key });
     expect(result.ok).toBe(true);
+  });
+
+  it("requires workspace admin before changing MCP settings", async () => {
+    authState.requireWorkspaceAdmin.mockRejectedValueOnce(new Error("ADMIN_REQUIRED"));
+    const { setMcpEnabled } = await import("@/app/actions/mcp-connections");
+
+    await expect(setMcpEnabled(true)).rejects.toThrow("ADMIN_REQUIRED");
+    expect(records.settings).toBeNull();
+    expect(authState.requireWorkspaceAdmin).toHaveBeenCalledWith({ userId: "admin-1", workspaceId: "w1" });
+  });
+
+  it("creates MCP keys scoped to the authenticated workspace after admin gate", async () => {
+    const { createMcpKey } = await import("@/app/actions/mcp-keys");
+
+    const result = await createMcpKey();
+
+    expect(result.workspaceId).toBe("w1");
+    expect(result.createdBy).toBe("admin-1");
+    expect(result.plainKey).toMatch(/^mcp_/);
+    expect(authState.requireWorkspaceAdmin).toHaveBeenCalledWith({ userId: "admin-1", workspaceId: "w1" });
   });
 });

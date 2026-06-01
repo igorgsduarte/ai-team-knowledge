@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Sparkles, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { DemoLoginCard } from "@/components/demo-login-card";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,9 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-background px-6 py-10 text-foreground sm:py-14">
+      <div className="mx-auto mb-6 flex max-w-6xl justify-end">
+        <ThemeToggle />
+      </div>
       <section className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,0.95fr)] lg:items-start">
         <div className="space-y-7 pt-2">
           <div className="space-y-4">

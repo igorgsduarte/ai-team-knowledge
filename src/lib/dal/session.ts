@@ -2,8 +2,8 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { getFirebaseAdminAuth, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
-import { resolveWorkspaceRole } from "@/lib/firebase/workspace-access";
-import type { AuthContext } from "@/lib/types/domain";
+import { requireWorkspaceMember, resolveWorkspaceRole } from "@/lib/firebase/workspace-access";
+import type { AuthContext, WorkspaceMember } from "@/lib/types/domain";
 
 export class UnauthenticatedError extends Error {
   constructor() {
@@ -112,6 +112,30 @@ export async function verifySession(): Promise<AuthContext> {
   }
 
   return auth;
+}
+
+export interface AuthorizedWorkspaceContext {
+  auth: AuthContext;
+  workspaceId: string;
+  member: WorkspaceMember;
+}
+
+export async function authorizeWorkspaceForCachedRead(
+  workspaceId?: string
+): Promise<AuthorizedWorkspaceContext> {
+  const auth = await verifySession();
+  const targetWorkspaceId = workspaceId ?? auth.workspaceId;
+  const member = await requireWorkspaceMember(auth, targetWorkspaceId);
+
+  return {
+    auth: {
+      ...auth,
+      role: member.role,
+      workspaceId: targetWorkspaceId,
+    },
+    member,
+    workspaceId: targetWorkspaceId,
+  };
 }
 
 export {

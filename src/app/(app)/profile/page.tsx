@@ -6,18 +6,22 @@ import { ProfileSkillsCard } from "@/components/profile/profile-skills-card";
 import { ProfileLanguageForm } from "@/components/profile-language-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { normalizeLocale, type AppLocale } from "@/i18n/locales";
-import { getAuthContext } from "@/lib/firebase/auth";
-import { skillsRepository } from "@/lib/repositories/skills-repository";
-import { userSkillsRepository } from "@/lib/repositories/user-skills-repository";
-import { usersRepository } from "@/lib/repositories/users-repository";
+import { UnauthenticatedError } from "@/lib/dal/session";
+import { loadProfilePageData } from "@/lib/dal/workspace-data";
 
 export default async function ProfilePage() {
   const t = await getTranslations("Profile");
   const common = await getTranslations("Common");
   const locale = normalizeLocale(await getLocale()) as AppLocale;
-  const auth = await getAuthContext();
+  let data: Awaited<ReturnType<typeof loadProfilePageData>>;
 
-  if (!auth?.workspaceId || !auth.userId) {
+  try {
+    data = await loadProfilePageData();
+  } catch (error) {
+    if (!(error instanceof UnauthenticatedError)) {
+      throw error;
+    }
+
     return (
       <AppShell section="profile">
         <p>{common("unauthenticated")}</p>
@@ -25,27 +29,24 @@ export default async function ProfilePage() {
     );
   }
 
-  const profile =
-    (await usersRepository.getUserProfile(auth.userId).catch(() => null)) ?? {
-      id: auth.userId,
-      email: auth.email,
-      name: t("defaultName"),
-      area: t("defaultArea"),
-      bio: t("defaultBio"),
-    };
+  const profile = data.profile ?? {
+    id: data.currentUserId,
+    email: data.currentUserEmail,
+    name: t("defaultName"),
+    area: t("defaultArea"),
+    bio: t("defaultBio"),
+  };
 
   const currentLocale = normalizeLocale(profile.locale) ?? locale;
-  const skills = await skillsRepository.list(auth.workspaceId);
-  const userSkills = await userSkillsRepository.listByUser(auth.workspaceId, auth.userId);
 
   return (
     <AppShell section="profile">
       <div className="content-stack space-y-6">
         <PageHeader subtitle={t("subtitle")} title={t("pageTitle")} />
         <div className="profile-layout">
-          <ProfileInfoCard profile={{ ...profile, email: profile.email || auth.email }} />
+          <ProfileInfoCard profile={profile} />
           <div className="profile-side">
-            <ProfileSkillsCard skills={skills} userSkills={userSkills} />
+            <ProfileSkillsCard skills={data.skills} userSkills={data.userSkills} />
             <Card>
               <CardHeader>
                 <CardTitle>{t("languageTitle")}</CardTitle>

@@ -1,10 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireActiveWorkspace, requireWorkspaceMember } from "@/lib/firebase/workspace-access";
 import { knowledgeRepository } from "@/lib/repositories/knowledge-repository";
 import type { KnowledgeType } from "@/lib/types/domain";
+
+type ActionState = { ok: true } | { ok: false; error: string };
 
 function parseTags(raw: FormDataEntryValue | null): string[] {
   return String(raw || "")
@@ -17,7 +19,7 @@ function parseType(raw: FormDataEntryValue | null): KnowledgeType {
   return String(raw) === "link" ? "link" : "article";
 }
 
-export async function createKnowledge(formData: FormData): Promise<void> {
+export async function createKnowledge(formData: FormData): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceMember(auth);
   await requireActiveWorkspace(auth);
@@ -31,7 +33,13 @@ export async function createKnowledge(formData: FormData): Promise<void> {
     url: String(formData.get("url") || "") || undefined,
   });
 
-  revalidatePath("/knowledge");
+  revalidateWorkspaceCache({
+    entity: "knowledge",
+    paths: ["/knowledge", "/", "/board"],
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
 export async function getKnowledgeContent(knowledgeId: string): Promise<string | null> {
@@ -63,7 +71,13 @@ export async function updateKnowledge(knowledgeId: string, formData: FormData): 
     url: String(formData.get("url") || "") || undefined,
   });
 
-  revalidatePath("/knowledge");
+  revalidateWorkspaceCache({
+    entity: "knowledge",
+    paths: ["/knowledge", "/", "/board"],
+    recordId: knowledgeId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function deleteKnowledge(knowledgeId: string): Promise<void> {
@@ -77,5 +91,11 @@ export async function deleteKnowledge(knowledgeId: string): Promise<void> {
   }
 
   await knowledgeRepository.delete(auth.workspaceId, knowledgeId);
-  revalidatePath("/knowledge");
+  revalidateWorkspaceCache({
+    entity: "knowledge",
+    paths: ["/knowledge", "/", "/board"],
+    recordId: knowledgeId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }

@@ -52,6 +52,29 @@ export const workspacesRepository = {
     return withDefaultStatus({ id: workspaceId, ...(snapshot.data() as Omit<Workspace, "id">) });
   },
 
+  async getWorkspaceStats(workspaceId: string): Promise<{
+    fileCount: number;
+    memberCount: number;
+    name: string;
+    purgeScheduledAt?: string;
+    status: Workspace["status"];
+    workspaceId: string;
+  } | null> {
+    const workspace = await this.getById(workspaceId);
+    if (!workspace) {
+      return null;
+    }
+
+    return {
+      fileCount: await this.countFilesByWorkspace(workspaceId),
+      memberCount: workspace.members.length,
+      name: workspace.name,
+      purgeScheduledAt: workspace.purgeScheduledAt,
+      status: workspace.status ?? "active",
+      workspaceId: workspace.id,
+    };
+  },
+
   async updateName(workspaceId: string, name: string, updatedBy: string): Promise<Workspace> {
     const now = new Date().toISOString();
     const ref = getFirestoreDb().collection(firestoreCollections.workspaces).doc(workspaceId);

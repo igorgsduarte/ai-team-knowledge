@@ -29,6 +29,7 @@ export function SkillCard({
   userSkill,
 }: SkillCardProps) {
   const t = useTranslations("Skills");
+  const title = skill.title ?? skill.name;
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Enter" || event.key === " ") {
@@ -60,10 +61,15 @@ export function SkillCard({
         </div>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
-        <CardTitle>{skill.name}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
           {stripMarkdown(skill.description || skill.prompt || "") || t("noPrompt")}
         </p>
+        {skill.installationNotes ? (
+          <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+            {t("installationPreview", { notes: skill.installationNotes })}
+          </p>
+        ) : null}
         <TagList tags={skill.tags ?? []} />
       </CardContent>
       <CardFooter className="justify-between gap-3 text-sm text-muted-foreground">

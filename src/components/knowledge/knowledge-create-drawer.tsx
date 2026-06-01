@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { createKnowledge } from "@/app/actions/knowledge";
@@ -8,6 +9,7 @@ import { MarkdownEditor } from "@/components/ui/markdown-editor";
 
 export function KnowledgeCreateDrawer() {
   const t = useTranslations("Knowledge");
+  const router = useRouter();
   const [body, setBody] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -18,6 +20,7 @@ export function KnowledgeCreateDrawer() {
       await createKnowledge(formData);
       setBody("");
       setOpen(false);
+      router.refresh();
     });
   }
 

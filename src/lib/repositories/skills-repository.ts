@@ -10,6 +10,11 @@ import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { Skill } from "@/lib/types/domain";
 import { WorkspaceAccessError, WorkspaceAccessErrorCode } from "@/lib/types/workspace-lifecycle";
 
+function normalizeOptional(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
+
 async function assertWorkspaceAllowsWrites(workspaceId: string): Promise<void> {
   const workspace = await getWorkspaceForAccess(workspaceId);
   if (!workspace) {
@@ -90,30 +95,51 @@ export const skillsRepository = {
     return migrateLegacyPrompt(workspaceId, item);
   },
 
+  async listWithContent(workspaceId: string): Promise<Array<Skill & { content: string | null }>> {
+    const skills = await this.list(workspaceId);
+    return Promise.all(
+      skills.map(async (skill) => ({
+        ...skill,
+        content: await this.getContent(workspaceId, skill.id),
+      }))
+    );
+  },
+
   async create(
     workspaceId: string,
     input: {
-      name: string;
       body: string;
-      tags?: string[];
       category?: string;
       createdBy: string;
+      description?: string;
+      installationNotes?: string;
+      tags?: string[];
+      title: string;
     }
   ): Promise<Skill> {
     await assertWorkspaceAllowsWrites(workspaceId);
     const now = new Date().toISOString();
-    const summary = buildSummary(input.body);
+    const title = normalizeOptional(input.title) ?? "Untitled";
+    const description = normalizeOptional(input.description) ?? buildSummary(input.body);
     const item: Skill = {
       id: crypto.randomUUID(),
       workspaceId,
-      name: input.name,
-      description: summary,
+      title,
+      name: title,
+      description,
+      installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags,
-      category: input.category,
       createdBy: input.createdBy,
       createdAt: now,
       updatedAt: now,
     };
+    const category = normalizeOptional(input.category);
+    if (category) {
+      item.category = category;
+    }
+    if (!item.installationNotes) {
+      delete item.installationNotes;
+    }
 
     await getFirestoreDb().collection(firestoreCollections.skills).doc(item.id).set(item);
     await saveEntityContent(workspaceId, "skill", item.id, input.body, input.createdBy);
@@ -124,10 +150,12 @@ export const skillsRepository = {
     workspaceId: string,
     id: string,
     input: {
-      name?: string;
       body?: string;
-      tags?: string[];
       category?: string;
+      description?: string;
+      installationNotes?: string;
+      tags?: string[];
+      title?: string;
       authorId: string;
     }
   ): Promise<Skill | null> {
@@ -138,16 +166,32 @@ export const skillsRepository = {
     }
 
     const now = new Date().toISOString();
+    const title = normalizeOptional(input.title) ?? item.title ?? item.name;
+    const nextCategory =
+      input.category === undefined ? item.category : normalizeOptional(input.category);
+    const nextDescription =
+      input.description === undefined ? item.description : normalizeOptional(input.description);
     const next: Skill = {
       ...item,
-      name: input.name ?? item.name,
+      title,
+      name: title,
+      category: nextCategory,
+      description: nextDescription,
+      installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags ?? item.tags,
-      category: input.category ?? item.category,
       updatedAt: now,
     };
+    if (!next.category) {
+      delete next.category;
+    }
+    if (!next.description) {
+      delete next.description;
+    }
+    if (!next.installationNotes) {
+      delete next.installationNotes;
+    }
 
     if (typeof input.body === "string") {
-      next.description = buildSummary(input.body);
       await saveEntityContent(workspaceId, "skill", id, input.body, input.authorId);
     }
 

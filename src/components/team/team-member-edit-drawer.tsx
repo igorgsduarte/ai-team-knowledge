@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { updateWorkspaceMemberProfile } from "@/app/actions/team-members";
+import { updateWorkspaceMemberProfileFromState, type ActionState } from "@/app/actions/team-members";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -19,31 +19,25 @@ type TeamMemberEditDrawerProps = {
 export function TeamMemberEditDrawer({ member, onOpenChange, open }: TeamMemberEditDrawerProps) {
   const t = useTranslations("Team");
   const profileT = useTranslations("Profile");
-  const [pending, startTransition] = useTransition();
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(
+    updateWorkspaceMemberProfileFromState,
+    { ok: false, error: "" }
+  );
+
+  useEffect(() => {
+    if (state.ok) {
+      onOpenChange(false);
+    }
+  }, [onOpenChange, state]);
 
   if (!member) {
     return null;
   }
 
-  function onSubmit(formData: FormData) {
-    if (!member) {
-      return;
-    }
-
-    const targetId = member.id;
-    startTransition(async () => {
-      await updateWorkspaceMemberProfile(targetId, {
-        area: String(formData.get("area") || ""),
-        bio: String(formData.get("bio") || ""),
-        name: String(formData.get("name") || ""),
-      });
-      onOpenChange(false);
-    });
-  }
-
   return (
     <Drawer onOpenChange={onOpenChange} open={open} title={t("editDrawerTitle")}>
-      <form action={onSubmit} className="grid gap-5">
+      <form action={formAction} className="grid gap-5">
+        <input name="userId" type="hidden" value={member.id} />
         <div className="grid gap-2">
           <Label htmlFor="team-member-name">{profileT("fieldName")}</Label>
           <Input defaultValue={member.name} id="team-member-name" name="name" required />
@@ -59,6 +53,7 @@ export function TeamMemberEditDrawer({ member, onOpenChange, open }: TeamMemberE
         <Button disabled={pending} type="submit">
           {pending ? profileT("saving") : profileT("saveProfile")}
         </Button>
+        {!state.ok && state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       </form>
     </Drawer>
   );

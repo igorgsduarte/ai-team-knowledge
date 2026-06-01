@@ -5,6 +5,7 @@
 
 :root {
   --radius: 0.5rem;
+  --color-scheme: light;
   --background: #f9fafb;
   --foreground: #111827;
   --card: #ffffff;
@@ -72,6 +73,75 @@
   --skill-expert-border: #c7d2fe;
 }
 
+.dark {
+  --color-scheme: dark;
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #182235;
+  --card-foreground: #f8fafc;
+  --popover: #182235;
+  --popover-foreground: #f8fafc;
+  --primary: #93c5fd;
+  --primary-foreground: #0f172a;
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --muted-strong: #cbd5e1;
+  --card-soft: #111c2e;
+  --accent: #1e3a5f;
+  --accent-foreground: #dbeafe;
+  --destructive: #f87171;
+  --border: #334155;
+  --input: #475569;
+  --ring: #60a5fa;
+  --primary-hover: #bfdbfe;
+  --primary-soft: rgba(147, 197, 253, 0.14);
+  --danger: #f87171;
+  --chart-1: #60a5fa;
+  --chart-2: #34d399;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #fb7185;
+  --sidebar: #111827;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #93c5fd;
+  --sidebar-primary-foreground: #0f172a;
+  --sidebar-accent: #1e3a5f;
+  --sidebar-accent-foreground: #dbeafe;
+  --sidebar-border: #273449;
+  --sidebar-ring: #60a5fa;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.28);
+  --status-learning-bg: rgba(96, 165, 250, 0.16);
+  --status-learning-fg: #bfdbfe;
+  --status-learning-border: rgba(96, 165, 250, 0.42);
+  --status-doing-bg: rgba(251, 191, 36, 0.14);
+  --status-doing-fg: #fde68a;
+  --status-doing-border: rgba(251, 191, 36, 0.36);
+  --status-done-bg: rgba(52, 211, 153, 0.14);
+  --status-done-fg: #a7f3d0;
+  --status-done-border: rgba(52, 211, 153, 0.38);
+  --type-link-bg: rgba(96, 165, 250, 0.14);
+  --type-link-fg: #bfdbfe;
+  --type-link-border: rgba(96, 165, 250, 0.38);
+  --type-article-bg: rgba(148, 163, 184, 0.14);
+  --type-article-fg: #cbd5e1;
+  --type-article-border: rgba(148, 163, 184, 0.32);
+  --skill-beginner-bg: rgba(251, 191, 36, 0.14);
+  --skill-beginner-fg: #fde68a;
+  --skill-beginner-border: rgba(251, 191, 36, 0.36);
+  --skill-intermediate-bg: rgba(96, 165, 250, 0.14);
+  --skill-intermediate-fg: #bfdbfe;
+  --skill-intermediate-border: rgba(96, 165, 250, 0.38);
+  --skill-advanced-bg: rgba(167, 139, 250, 0.15);
+  --skill-advanced-fg: #ddd6fe;
+  --skill-advanced-border: rgba(167, 139, 250, 0.4);
+  --skill-expert-bg: rgba(147, 197, 253, 0.16);
+  --skill-expert-fg: #dbeafe;
+  --skill-expert-border: rgba(147, 197, 253, 0.42);
+}
+
 @theme inline {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
@@ -124,7 +194,7 @@
 
 html {
   background: var(--background);
-  color-scheme: light;
+  color-scheme: var(--color-scheme);
 }
 
 body {

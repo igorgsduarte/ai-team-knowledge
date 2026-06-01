@@ -1,39 +1,77 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const authenticateWithPasswordMock = vi.fn();
+const createAuthSessionCookiesMock = vi.fn();
+const revalidatePathMock = vi.fn();
+const revalidateTagMock = vi.fn();
+const redirectMock = vi.fn((path: string) => {
+  throw new Error(`REDIRECT:${path}`);
+});
+const cookieSetMock = vi.fn();
+
 vi.mock("@/lib/firebase/identity-toolkit", () => ({
-  authenticateWithPassword: vi.fn().mockRejectedValue(new Error("invalid credentials")),
+  authenticateWithPassword: authenticateWithPasswordMock,
 }));
 
-describe("api auth smoke", () => {
+vi.mock("@/lib/firebase/server-session", () => ({
+  createAuthSessionCookies: createAuthSessionCookiesMock,
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: revalidatePathMock,
+  revalidateTag: revalidateTagMock,
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    set: cookieSetMock,
+  })),
+  headers: vi.fn(async () => new Headers({
+    "accept-language": "pt-BR",
+    "x-forwarded-for": "127.0.0.1",
+  })),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: redirectMock,
+}));
+
+describe("auth actions smoke", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.clearAllMocks();
+    authenticateWithPasswordMock.mockRejectedValue(new Error("invalid credentials"));
   });
 
-  it("returns 401 for invalid sign-in credentials", async () => {
-    const { POST } = await import("@/app/api/auth/sign-in/route");
-    const request = new Request("http://localhost/api/auth/sign-in", {
-      body: JSON.stringify({ email: "user@example.com", password: "password123" }),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-    });
+  it("returns an action error for invalid sign-in credentials", async () => {
+    const { signInAction } = await import("@/app/actions/auth");
+    const formData = new FormData();
+    formData.set("email", "user@example.com");
+    formData.set("password", "password123");
 
-    const response = await POST(request as never);
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({
-      ok: false,
+    await expect(signInAction({ error: null }, formData)).resolves.toEqual({
       error: "Credenciais inválidas.",
     });
   });
 
-  it("returns 400 for invalid sign-in payload", async () => {
-    const { POST } = await import("@/app/api/auth/sign-in/route");
-    const request = new Request("http://localhost/api/auth/sign-in", {
-      body: JSON.stringify({ email: "not-an-email", password: "short" }),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-    });
+  it("creates session cookies and redirects after sign-in", async () => {
+    authenticateWithPasswordMock.mockResolvedValue({ idToken: "id-token" });
+    const { signInAction } = await import("@/app/actions/auth");
+    const formData = new FormData();
+    formData.set("email", "user@example.com");
+    formData.set("password", "password123");
 
-    const response = await POST(request as never);
-    expect(response.status).toBe(400);
+    await expect(signInAction({ error: null }, formData)).rejects.toThrow("REDIRECT:/knowledge");
+    expect(createAuthSessionCookiesMock).toHaveBeenCalledWith("id-token", "pt-BR");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("clears auth cookies and redirects on sign-out", async () => {
+    const { signOutAction } = await import("@/app/actions/auth");
+
+    await expect(signOutAction()).rejects.toThrow("REDIRECT:/");
+    expect(cookieSetMock).toHaveBeenCalledWith("__session", "", expect.objectContaining({ maxAge: 0 }));
+    expect(cookieSetMock).toHaveBeenCalledWith("tk_workspace_id", "", expect.objectContaining({ maxAge: 0 }));
+    expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
   });
 });

@@ -9,6 +9,11 @@ import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { Agent } from "@/lib/types/domain";
 import { WorkspaceAccessError, WorkspaceAccessErrorCode } from "@/lib/types/workspace-lifecycle";
 
+function normalizeOptional(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
+
 async function assertWorkspaceAllowsWrites(workspaceId: string): Promise<void> {
   const workspace = await getWorkspaceForAccess(workspaceId);
   if (!workspace) {
@@ -67,24 +72,34 @@ export const agentsRepository = {
   async create(
     workspaceId: string,
     input: {
-      name: string;
       body: string;
-      tags?: string[];
       createdBy: string;
+      description?: string;
+      installationNotes?: string;
+      tags?: string[];
+      title: string;
     }
   ): Promise<Agent> {
     await assertWorkspaceAllowsWrites(workspaceId);
     const now = new Date().toISOString();
+    const title = normalizeOptional(input.title) ?? "Untitled";
+    const description = normalizeOptional(input.description) ?? buildSummary(input.body);
     const item: Agent = {
       id: crypto.randomUUID(),
       workspaceId,
-      name: input.name,
-      summary: buildSummary(input.body),
+      title,
+      name: title,
+      description,
+      summary: description,
+      installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags,
       createdBy: input.createdBy,
       createdAt: now,
       updatedAt: now,
     };
+    if (!item.installationNotes) {
+      delete item.installationNotes;
+    }
 
     await getFirestoreDb().collection(firestoreCollections.agents).doc(item.id).set(item);
     await saveEntityContent(workspaceId, "agents", item.id, input.body, input.createdBy);
@@ -95,9 +110,11 @@ export const agentsRepository = {
     workspaceId: string,
     id: string,
     input: {
-      name?: string;
       body?: string;
+      description?: string;
+      installationNotes?: string;
       tags?: string[];
+      title?: string;
       authorId: string;
     }
   ): Promise<Agent | null> {
@@ -108,15 +125,32 @@ export const agentsRepository = {
     }
 
     const now = new Date().toISOString();
+    const title = normalizeOptional(input.title) ?? item.title ?? item.name;
+    const description =
+      input.description === undefined
+        ? item.description ?? item.summary
+        : normalizeOptional(input.description);
     const next: Agent = {
       ...item,
-      name: input.name ?? item.name,
+      title,
+      name: title,
+      description,
+      summary: description,
+      installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags ?? item.tags,
       updatedAt: now,
     };
+    if (!next.description) {
+      delete next.description;
+    }
+    if (!next.summary) {
+      delete next.summary;
+    }
+    if (!next.installationNotes) {
+      delete next.installationNotes;
+    }
 
     if (typeof input.body === "string") {
-      next.summary = buildSummary(input.body);
       await saveEntityContent(workspaceId, "agents", id, input.body, input.authorId);
     }
 

@@ -1,9 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireActiveWorkspace, requireWorkspaceMember } from "@/lib/firebase/workspace-access";
 import { skillsRepository } from "@/lib/repositories/skills-repository";
+
+type ActionState = { ok: true } | { ok: false; error: string };
 
 function parseTags(raw: FormDataEntryValue | null): string[] {
   return String(raw || "")
@@ -12,20 +14,28 @@ function parseTags(raw: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
-export async function createSkill(formData: FormData): Promise<void> {
+export async function createSkill(formData: FormData): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceMember(auth);
   await requireActiveWorkspace(auth);
-  const body = String(formData.get("description") || "");
+  const title = String(formData.get("title") || formData.get("name") || "Untitled").trim();
   await skillsRepository.create(auth.workspaceId, {
-    body,
+    body: String(formData.get("body") || ""),
     category: String(formData.get("category") || "") || undefined,
     createdBy: auth.userId,
-    name: String(formData.get("name") || "Untitled"),
+    description: String(formData.get("description") || ""),
+    installationNotes: String(formData.get("installationNotes") || ""),
     tags: parseTags(formData.get("tags")),
+    title,
   });
 
-  revalidatePath("/skills");
+  revalidateWorkspaceCache({
+    entity: "skills",
+    paths: ["/skills", "/", "/board"],
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
 export async function getSkillContent(skillId: string): Promise<string | null> {
@@ -52,11 +62,19 @@ export async function updateSkill(skillId: string, formData: FormData): Promise<
     authorId: auth.userId,
     body: String(formData.get("body") || ""),
     category: String(formData.get("category") || "") || undefined,
-    name: String(formData.get("name") || item.name),
+    description: String(formData.get("description") || ""),
+    installationNotes: String(formData.get("installationNotes") || ""),
     tags: parseTags(formData.get("tags")),
+    title: String(formData.get("title") || formData.get("name") || item.title || item.name),
   });
 
-  revalidatePath("/skills");
+  revalidateWorkspaceCache({
+    entity: "skills",
+    paths: ["/skills", "/", "/board"],
+    recordId: skillId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function deleteSkill(skillId: string): Promise<void> {
@@ -70,5 +88,11 @@ export async function deleteSkill(skillId: string): Promise<void> {
   }
 
   await skillsRepository.delete(auth.workspaceId, skillId);
-  revalidatePath("/skills");
+  revalidateWorkspaceCache({
+    entity: "skills",
+    paths: ["/skills", "/", "/board"],
+    recordId: skillId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }

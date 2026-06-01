@@ -13,6 +13,15 @@ export const mcpRepository = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
+  async countActiveKeys(workspaceId: string): Promise<number> {
+    const snapshot = await getFirestoreDb()
+      .collection(firestoreCollections.mcpKeys)
+      .where("workspaceId", "==", workspaceId)
+      .where("status", "==", "active")
+      .get();
+    return snapshot.size;
+  },
+
   async createKey(input: Omit<McpApiKeyRecord, "id" | "createdAt">): Promise<McpApiKeyRecord> {
     const item: McpApiKeyRecord = {
       ...input,

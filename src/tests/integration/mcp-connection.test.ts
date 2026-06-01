@@ -20,6 +20,11 @@ vi.mock("@/lib/firebase/workspace-access", () => ({
   requireWorkspaceAdmin: authState.requireWorkspaceAdmin,
 }));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
 vi.mock("@/lib/repositories/mcp-repository", () => ({
   mcpRepository: {
     async setWorkspaceMcp(input: McpWorkspaceSettings) {
@@ -75,6 +80,36 @@ describe("mcp connection", () => {
 
     const result = await validateMcpConnection({ workspaceId: "w1", apiKey: key });
     expect(result.ok).toBe(true);
+  });
+
+  it("keeps the MCP connect API as an external apiKey + workspaceId contract", async () => {
+    const { mcpRepository } = await import("@/lib/repositories/mcp-repository");
+    const { POST } = await import("@/app/api/mcp/connect/route");
+
+    const key = generateApiKey();
+    await mcpRepository.setWorkspaceMcp({
+      workspaceId: "w1",
+      enabled: true,
+      updatedAt: new Date().toISOString(),
+      updatedBy: "u1",
+    });
+    await mcpRepository.createKey({
+      workspaceId: "w1",
+      keyPrefix: key.slice(0, 12),
+      keyHash: hashApiKey(key),
+      status: "active",
+      createdBy: "u1",
+    });
+
+    const response = await POST(
+      new Request("http://localhost/api/mcp/connect", {
+        body: JSON.stringify({ apiKey: key, workspaceId: "w1" }),
+        method: "POST",
+      })
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ ok: true, code: "OK" });
   });
 
   it("requires workspace admin before changing MCP settings", async () => {

@@ -1,29 +1,16 @@
-"use client";
-
 import { LogOut } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { getTranslations } from "next-intl/server";
+import { signOutAction } from "@/app/actions/auth";
 
-export function SignOutButton() {
-  const router = useRouter();
-  const t = useTranslations("Shell");
-  const [loading, setLoading] = useState(false);
-
-  async function signOut() {
-    setLoading(true);
-    try {
-      await fetch("/api/auth/sign-out", { method: "POST" });
-    } finally {
-      router.replace("/");
-      router.refresh();
-    }
-  }
+export async function SignOutButton() {
+  const t = await getTranslations("Shell");
 
   return (
-    <button className="sidebar-action" type="button" onClick={signOut} disabled={loading}>
-      <span aria-hidden="true"><LogOut size={16} strokeWidth={2.4} /></span>
-      <strong>{loading ? t("nav.loggingOut") : t("nav.logout")}</strong>
-    </button>
+    <form action={signOutAction}>
+      <button className="sidebar-action" type="submit">
+        <span aria-hidden="true"><LogOut size={16} strokeWidth={2.4} /></span>
+        <strong>{t("nav.logout")}</strong>
+      </button>
+    </form>
   );
 }

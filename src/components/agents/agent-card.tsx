@@ -21,6 +21,7 @@ type AgentCardProps = {
 
 export function AgentCard({ agent, authorName, commentCount, currentUserId, onSelect }: AgentCardProps) {
   const t = useTranslations("Agents");
+  const title = agent.title ?? agent.name;
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Enter" || event.key === " ") {
@@ -53,11 +54,16 @@ export function AgentCard({ agent, authorName, commentCount, currentUserId, onSe
         </div>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
-        <CardTitle>{agent.name}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <TagList tags={agent.tags ?? []} />
         <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
-          {stripMarkdown(agent.summary || "") || t("noContent")}
+          {stripMarkdown(agent.description || agent.summary || "") || t("noContent")}
         </p>
+        {agent.installationNotes ? (
+          <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+            {t("installationPreview", { notes: agent.installationNotes })}
+          </p>
+        ) : null}
       </CardContent>
       <CardFooter className="gap-2 text-sm text-muted-foreground">
         <MessageCircle aria-hidden size={16} />

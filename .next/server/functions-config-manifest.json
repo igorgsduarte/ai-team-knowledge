@@ -1,8 +1,0 @@
-{
-  "version": 1,
-  "functions": {
-    "/api/auth/sign-in": {},
-    "/api/auth/sign-out": {},
-    "/api/auth/sign-up": {}
-  }
-}

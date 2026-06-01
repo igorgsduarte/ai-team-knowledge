@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 
 function createRequest(path: string, cookies: Record<string, string> = {}): NextRequest {
   const request = new NextRequest(`http://localhost${path}`);
@@ -12,9 +12,9 @@ function createRequest(path: string, cookies: Record<string, string> = {}): Next
   return request;
 }
 
-describe("middleware session redirect", () => {
+describe("proxy session redirect", () => {
   it("redirects private routes to home when session cookie is missing", () => {
-    const response = middleware(
+    const response = proxy(
       createRequest("/knowledge", {
         tk_user_id: "user-1",
         tk_workspace_id: "ws-1",
@@ -28,7 +28,7 @@ describe("middleware session redirect", () => {
   });
 
   it("allows private routes when session cookies are present", () => {
-    const response = middleware(
+    const response = proxy(
       createRequest("/knowledge", {
         __session: "session-token",
         tk_user_id: "user-1",

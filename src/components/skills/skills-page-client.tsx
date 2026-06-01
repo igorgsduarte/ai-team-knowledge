@@ -7,10 +7,11 @@ import { SkillCard } from "@/components/skills/skill-card";
 import { SkillDetailDrawer } from "@/components/skills/skill-detail-drawer";
 import { EntityListToolbar } from "@/components/ui/entity-list-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { Skill, UserSkill } from "@/lib/types/domain";
+import type { Comment, Skill, UserSkill } from "@/lib/types/domain";
 
 type SkillCardView = {
   authorName: string;
+  comments: Comment[];
   commentCount: number;
   content: string;
   memberCount: number;
@@ -40,9 +41,10 @@ export function SkillsPageClient({
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
-  const [selected, setSelected] = useState<SkillCardView | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const skills = useMemo(() => cards.map((card) => card.skill), [cards]);
+  const selected = selectedId ? cards.find((card) => card.skill.id === selectedId) ?? null : null;
 
   const visible = useMemo(
     () =>
@@ -77,7 +79,7 @@ export function SkillsPageClient({
             commentCount={card.commentCount}
             key={card.skill.id}
             memberCount={card.memberCount}
-            onSelect={() => setSelected(card)}
+            onSelect={() => setSelectedId(card.skill.id)}
             skill={card.skill}
             userSkill={card.userSkill}
           />
@@ -89,9 +91,10 @@ export function SkillsPageClient({
         authorNames={authorNames}
         content={selected?.content ?? ""}
         currentUserId={currentUserId}
+        initialComments={selected?.comments ?? []}
         onOpenChange={(open) => {
           if (!open) {
-            setSelected(null);
+            setSelectedId(null);
           }
         }}
         open={selected !== null}

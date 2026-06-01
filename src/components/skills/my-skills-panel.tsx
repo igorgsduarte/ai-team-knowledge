@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { removeUserSkill } from "@/app/actions/user-skills";
@@ -13,8 +14,16 @@ type MySkillsPanelProps = {
 
 export function MySkillsPanel({ skills, userSkills }: MySkillsPanelProps) {
   const t = useTranslations("Skills");
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const skillMap = new Map(skills.map((skill) => [skill.id, skill]));
+
+  function onRemove(userSkillId: string) {
+    startTransition(async () => {
+      await removeUserSkill(userSkillId);
+      router.refresh();
+    });
+  }
 
   return (
     <section className="app-card my-skills-panel">
@@ -27,24 +36,17 @@ export function MySkillsPanel({ skills, userSkills }: MySkillsPanelProps) {
           }
           return (
             <div className="my-skill-row" key={userSkill.id}>
-              <span className="font-medium">{skill.name}</span>
+              <span className="font-medium">{skill.title ?? skill.name}</span>
               <StatusBadge
                 kind="skill"
                 label={t(`level.${userSkill.level}`)}
                 value={userSkill.level}
               />
-              <button
-                className="pill-link"
-                disabled={pending}
-                onClick={() =>
-                  startTransition(async () => {
-                    await removeUserSkill(userSkill.id);
-                  })
-                }
-                type="button"
-              >
-                {t("remove")}
-              </button>
+              <form action={() => onRemove(userSkill.id)}>
+                <button className="pill-link" disabled={pending} type="submit">
+                  {t("remove")}
+                </button>
+              </form>
             </div>
           );
         })}

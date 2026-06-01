@@ -4,13 +4,14 @@ import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { updateKnowledge } from "@/app/actions/knowledge";
 import { EntityMarkdownDrawer } from "@/components/ui/entity-markdown-drawer";
-import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
+import type { Comment, KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
 
 type KnowledgeDetailDrawerProps = {
   authorName: string;
   authorNames: Record<string, string>;
   content: string;
   currentUserId: string;
+  initialComments: Comment[];
   item: KnowledgeItem | null;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -21,6 +22,7 @@ export function KnowledgeDetailDrawer({
   authorNames,
   content,
   currentUserId,
+  initialComments,
   item,
   onOpenChange,
   open,
@@ -75,8 +77,7 @@ export function KnowledgeDetailDrawer({
           </label>
         </>
       }
-      loadContent={async () => content}
-      loadingLabel={t("loadingContent")}
+      initialComments={initialComments}
       onOpenChange={onOpenChange}
       onSave={(formData) => updateKnowledge(item.id, formData)}
       open={open}

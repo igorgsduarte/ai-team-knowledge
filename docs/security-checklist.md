@@ -23,7 +23,7 @@ Baseline alinhado com [Next.js Data Security](https://nextjs.org/docs/app/guides
 | Sem fallback `tk_user_id` em produção | ✅ | Opt-in dev: `ALLOW_INSECURE_DEV_AUTH=true` |
 | Auth em cada Server Action | ✅ | `requireEnrichedAuthContext` |
 | Auth em cada API route sensível | ✅ | `verifySession` + workspace check |
-| Middleware só para UX (redirect) | ✅ | Comentário em `middleware.ts` |
+| Proxy só para UX (redirect) | ✅ | Comentário em `proxy.ts` |
 | Rate limit em sign-in/sign-up/MCP | ✅ | `src/lib/security/rate-limit.ts` |
 
 ## Autorização e dados

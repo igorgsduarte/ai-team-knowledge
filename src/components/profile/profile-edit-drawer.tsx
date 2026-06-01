@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { updateProfile } from "@/app/actions/profile";
+import { updateProfileFromState, type ActionState } from "@/app/actions/profile";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -18,18 +18,20 @@ type ProfileEditDrawerProps = {
 
 export function ProfileEditDrawer({ onOpenChange, open, profile }: ProfileEditDrawerProps) {
   const t = useTranslations("Profile");
-  const [pending, startTransition] = useTransition();
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(updateProfileFromState, {
+    ok: false,
+    error: "",
+  });
 
-  function onSubmit(formData: FormData) {
-    startTransition(async () => {
-      await updateProfile(formData);
+  useEffect(() => {
+    if (state.ok) {
       onOpenChange(false);
-    });
-  }
+    }
+  }, [onOpenChange, state]);
 
   return (
     <Drawer onOpenChange={onOpenChange} open={open} title={t("editDrawerTitle")}>
-      <form action={onSubmit} className="grid gap-5">
+      <form action={formAction} className="grid gap-5">
         <div className="grid gap-2">
           <Label htmlFor="profile-name">{t("fieldName")}</Label>
           <Input defaultValue={profile.name} id="profile-name" name="name" required />
@@ -45,6 +47,7 @@ export function ProfileEditDrawer({ onOpenChange, open, profile }: ProfileEditDr
         <Button disabled={pending} type="submit">
           {pending ? t("saving") : t("saveProfile")}
         </Button>
+        {!state.ok && state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       </form>
     </Drawer>
   );

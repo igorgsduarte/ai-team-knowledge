@@ -1,9 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireActiveWorkspace, requireWorkspaceMember } from "@/lib/firebase/workspace-access";
 import { agentsRepository } from "@/lib/repositories/agents-repository";
+
+type ActionState = { ok: true } | { ok: false; error: string };
 
 function parseTags(raw: FormDataEntryValue | null): string[] {
   return String(raw || "")
@@ -12,19 +14,27 @@ function parseTags(raw: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
-export async function createAgent(formData: FormData): Promise<void> {
+export async function createAgent(formData: FormData): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceMember(auth);
   await requireActiveWorkspace(auth);
-  const body = String(formData.get("body") || "");
+  const title = String(formData.get("title") || formData.get("name") || "Untitled").trim();
   await agentsRepository.create(auth.workspaceId, {
-    body,
+    body: String(formData.get("body") || ""),
     createdBy: auth.userId,
-    name: String(formData.get("name") || "Untitled"),
+    description: String(formData.get("description") || ""),
+    installationNotes: String(formData.get("installationNotes") || ""),
     tags: parseTags(formData.get("tags")),
+    title,
   });
 
-  revalidatePath("/agents");
+  revalidateWorkspaceCache({
+    entity: "agents",
+    paths: ["/agents", "/", "/board"],
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
 export async function getAgentContent(agentId: string): Promise<string | null> {
@@ -50,11 +60,19 @@ export async function updateAgent(agentId: string, formData: FormData): Promise<
   await agentsRepository.update(auth.workspaceId, agentId, {
     authorId: auth.userId,
     body: String(formData.get("body") || ""),
-    name: String(formData.get("name") || item.name),
+    description: String(formData.get("description") || ""),
+    installationNotes: String(formData.get("installationNotes") || ""),
     tags: parseTags(formData.get("tags")),
+    title: String(formData.get("title") || formData.get("name") || item.title || item.name),
   });
 
-  revalidatePath("/agents");
+  revalidateWorkspaceCache({
+    entity: "agents",
+    paths: ["/agents", "/", "/board"],
+    recordId: agentId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function deleteAgent(agentId: string): Promise<void> {
@@ -68,5 +86,11 @@ export async function deleteAgent(agentId: string): Promise<void> {
   }
 
   await agentsRepository.delete(auth.workspaceId, agentId);
-  revalidatePath("/agents");
+  revalidateWorkspaceCache({
+    entity: "agents",
+    paths: ["/agents", "/", "/board"],
+    recordId: agentId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }

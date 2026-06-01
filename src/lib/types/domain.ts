@@ -43,9 +43,16 @@ export interface KnowledgeItem {
 export interface Skill {
   id: ID;
   workspaceId: ID;
-  name: string;
-  prompt?: string;
+  /** Canonical display name. Legacy reads may fall back to name. */
+  title?: string;
+  /** Short editable editorial description, separate from markdown content. */
   description?: string;
+  /** Installation guidance stored with the Firestore document. */
+  installationNotes?: string;
+  /** @deprecated Legacy read fallback for title; still required while readers migrate. */
+  name: string;
+  /** @deprecated Legacy read fallback for detailed markdown content. */
+  prompt?: string;
   tags?: string[];
   category?: string;
   createdBy: ID;
@@ -56,7 +63,15 @@ export interface Skill {
 export interface Agent {
   id: ID;
   workspaceId: ID;
+  /** Canonical display name. Legacy reads may fall back to name. */
+  title?: string;
+  /** Short editable editorial description, separate from markdown content. */
+  description?: string;
+  /** Installation guidance stored with the Firestore document. */
+  installationNotes?: string;
+  /** @deprecated Legacy read fallback for title; still required while readers migrate. */
   name: string;
+  /** @deprecated Legacy read fallback for description. */
   summary?: string;
   tags?: string[];
   createdBy: ID;

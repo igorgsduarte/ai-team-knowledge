@@ -5,7 +5,6 @@ import { STORAGE_WORKSPACE_PREFIX } from "@/lib/firebase/storage-policy";
 const WORKSPACE_SCOPED_COLLECTIONS = [
   firestoreCollections.agents,
   "boards",
-  firestoreCollections.comments,
   firestoreCollections.files,
   firestoreCollections.knowledge,
   firestoreCollections.mcpKeys,
@@ -29,6 +28,21 @@ async function deleteCollectionByWorkspaceId(collection: string, workspaceId: st
   await batch.commit();
 }
 
+async function deleteCommentSubcollectionsByWorkspaceId(workspaceId: string): Promise<void> {
+  const snapshot = await getFirestoreDb()
+    .collectionGroup(firestoreCollections.comments)
+    .where("workspaceId", "==", workspaceId)
+    .get();
+
+  if (snapshot.empty) {
+    return;
+  }
+
+  const batch = getFirestoreDb().batch();
+  snapshot.docs.forEach((doc) => batch.delete(doc.ref));
+  await batch.commit();
+}
+
 async function deleteStoragePrefix(workspaceId: string): Promise<void> {
   const bucket = await getWorkspaceStorageBucket();
   const prefix = `${STORAGE_WORKSPACE_PREFIX}/${workspaceId}/`;
@@ -37,6 +51,7 @@ async function deleteStoragePrefix(workspaceId: string): Promise<void> {
 
 export async function purgeWorkspaceData(workspaceId: string): Promise<void> {
   await deleteStoragePrefix(workspaceId);
+  await deleteCommentSubcollectionsByWorkspaceId(workspaceId);
 
   for (const collection of WORKSPACE_SCOPED_COLLECTIONS) {
     await deleteCollectionByWorkspaceId(collection, workspaceId);

@@ -34,7 +34,7 @@ export async function ProfileSkillsCard({ skills, userSkills }: ProfileSkillsCar
           }
           return (
             <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2" key={userSkill.id}>
-              <span>{skill.name}</span>
+              <span>{skill.title ?? skill.name}</span>
               <StatusBadge
                 kind="skill"
                 label={levelLabels[userSkill.level]}

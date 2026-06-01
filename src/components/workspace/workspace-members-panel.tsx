@@ -1,9 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { createWorkspaceInvite, revokeWorkspaceInvite } from "@/app/actions/workspace-invites";
+import {
+  createWorkspaceInviteFromForm,
+  revokeWorkspaceInviteFromFormAction,
+} from "@/app/actions/workspace-invites";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,26 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { WorkspaceMember } from "@/lib/types/domain";
 import type { WorkspaceInvite } from "@/lib/types/workspace-lifecycle";
 
+function SubmitInviteButton() {
+  const t = useTranslations("WorkspaceSettings");
+
+  return (
+    <Button type="submit">
+      {t("sendInvite")}
+    </Button>
+  );
+}
+
+function RevokeInviteButton() {
+  const t = useTranslations("WorkspaceSettings");
+
+  return (
+    <Button type="submit" variant="outline">
+      {t("revokeInvite")}
+    </Button>
+  );
+}
+
 export function WorkspaceMembersPanel({
   invites,
   members,
@@ -23,8 +44,6 @@ export function WorkspaceMembersPanel({
   invites: WorkspaceInvite[];
 }) {
   const t = useTranslations("WorkspaceSettings");
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
 
   return (
     <Card>
@@ -53,15 +72,7 @@ export function WorkspaceMembersPanel({
         </TableBody>
       </Table>
       <Separator />
-      <form
-        action={(formData) => {
-          startTransition(async () => {
-            await createWorkspaceInvite(formData);
-            router.refresh();
-          });
-        }}
-        className="space-y-3"
-      >
+      <form action={createWorkspaceInviteFromForm} className="space-y-3">
         <div className="grid gap-2">
           <Label htmlFor="invite-email">{t("inviteEmailLabel")}</Label>
           <Input
@@ -71,9 +82,7 @@ export function WorkspaceMembersPanel({
             type="email"
           />
         </div>
-        <Button disabled={isPending} type="submit">
-          {t("sendInvite")}
-        </Button>
+        <SubmitInviteButton />
       </form>
       {invites.length > 0 ? (
         <ul className="divide-y divide-border">
@@ -83,19 +92,10 @@ export function WorkspaceMembersPanel({
                 <span className="font-medium">{invite.email}</span>
                 <span className="text-sm text-muted-foreground">{invite.role ?? "member"}</span>
               </div>
-              <Button
-                disabled={isPending}
-                onClick={() => {
-                  startTransition(async () => {
-                    await revokeWorkspaceInvite(invite.id);
-                    router.refresh();
-                  });
-                }}
-                type="button"
-                variant="outline"
-              >
-                {t("revokeInvite")}
-              </Button>
+              <form action={revokeWorkspaceInviteFromFormAction}>
+                <input name="inviteId" type="hidden" value={invite.id} />
+                <RevokeInviteButton />
+              </form>
             </li>
           ))}
         </ul>

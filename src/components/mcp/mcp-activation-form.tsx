@@ -1,35 +1,39 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { setMcpEnabled } from "@/app/actions/mcp-connections";
+import type { ReactNode } from "react";
+import { setMcpEnabledFromForm } from "@/app/actions/mcp-connections";
 import { Button } from "@/components/ui/button";
 
 type McpActivationFormProps = {
   enabled?: boolean;
 };
 
+function McpToggleButton({ children, disabled, variant = "default" }: {
+  children: ReactNode;
+  disabled: boolean;
+  variant?: "default" | "outline";
+}) {
+  return (
+    <Button disabled={disabled} type="submit" variant={variant}>
+      {children}
+    </Button>
+  );
+}
+
 export function McpActivationForm({ enabled = false }: McpActivationFormProps) {
   const t = useTranslations("Team");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-
-  function submit(nextEnabled: boolean) {
-    startTransition(async () => {
-      await setMcpEnabled(nextEnabled);
-      router.refresh();
-    });
-  }
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button disabled={pending || enabled} onClick={() => submit(true)} type="button">
-        {t("activateMcp")}
-      </Button>
-      <Button disabled={pending || !enabled} onClick={() => submit(false)} type="button" variant="outline">
-        {t("deactivateMcp")}
-      </Button>
+      <form action={setMcpEnabledFromForm}>
+        <input name="enabled" type="hidden" value="true" />
+        <McpToggleButton disabled={enabled}>{t("activateMcp")}</McpToggleButton>
+      </form>
+      <form action={setMcpEnabledFromForm}>
+        <input name="enabled" type="hidden" value="false" />
+        <McpToggleButton disabled={!enabled} variant="outline">{t("deactivateMcp")}</McpToggleButton>
+      </form>
     </div>
   );
 }

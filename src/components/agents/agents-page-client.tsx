@@ -6,11 +6,12 @@ import { AgentCard } from "@/components/agents/agent-card";
 import { AgentDetailDrawer } from "@/components/agents/agent-detail-drawer";
 import { EntityListToolbar } from "@/components/ui/entity-list-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { Agent } from "@/lib/types/domain";
+import type { Agent, Comment } from "@/lib/types/domain";
 
 type AgentCardView = {
   agent: Agent;
   authorName: string;
+  comments: Comment[];
   commentCount: number;
   content: string;
   searchText: string;
@@ -35,7 +36,7 @@ export function AgentsPageClient({
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
-  const [selected, setSelected] = useState<AgentCardView | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const visible = useMemo(
     () =>
@@ -48,6 +49,7 @@ export function AgentsPageClient({
       ),
     [authorId, cards, query, tag]
   );
+  const selected = selectedId ? cards.find((card) => card.agent.id === selectedId) ?? null : null;
 
   return (
     <>
@@ -70,7 +72,7 @@ export function AgentsPageClient({
             commentCount={card.commentCount}
             currentUserId={currentUserId}
             key={card.agent.id}
-            onSelect={() => setSelected(card)}
+            onSelect={() => setSelectedId(card.agent.id)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
@@ -81,9 +83,10 @@ export function AgentsPageClient({
         authorNames={authorNames}
         content={selected?.content ?? ""}
         currentUserId={currentUserId}
+        initialComments={selected?.comments ?? []}
         onOpenChange={(open) => {
           if (!open) {
-            setSelected(null);
+            setSelectedId(null);
           }
         }}
         open={selected !== null}

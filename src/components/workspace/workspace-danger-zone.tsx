@@ -1,22 +1,39 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
-  requestWorkspaceDeletion,
-  restoreWorkspace,
+  requestWorkspaceDeletionFromForm,
+  restoreWorkspaceFromForm,
   type WorkspaceStats,
 } from "@/app/actions/workspace-settings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+function RestoreWorkspaceButton() {
+  const t = useTranslations("WorkspaceSettings");
+
+  return (
+    <Button type="submit">
+      {t("restoreWorkspace")}
+    </Button>
+  );
+}
+
+function DeleteWorkspaceButton({ disabled }: { disabled: boolean }) {
+  const t = useTranslations("WorkspaceSettings");
+
+  return (
+    <Button disabled={disabled} type="submit" variant="destructive">
+      {t("deleteWorkspace")}
+    </Button>
+  );
+}
+
 export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
   const t = useTranslations("WorkspaceSettings");
-  const router = useRouter();
   const [confirmName, setConfirmName] = useState("");
-  const [isPending, startTransition] = useTransition();
 
   if (stats.status === "pending_deletion") {
     return (
@@ -26,18 +43,9 @@ export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
           <CardDescription>{t("pendingDeletion", { date: stats.purgeScheduledAt ?? "" })}</CardDescription>
         </CardHeader>
         <CardContent>
-        <Button
-          disabled={isPending}
-          onClick={() => {
-            startTransition(async () => {
-              await restoreWorkspace();
-              router.refresh();
-            });
-          }}
-          type="button"
-        >
-          {t("restoreWorkspace")}
-        </Button>
+          <form action={restoreWorkspaceFromForm}>
+            <RestoreWorkspaceButton />
+          </form>
         </CardContent>
       </Card>
     );
@@ -50,24 +58,14 @@ export function WorkspaceDangerZone({ stats }: { stats: WorkspaceStats }) {
         <CardDescription>{t("deleteDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-      <Input
-        onChange={(event) => setConfirmName(event.target.value)}
-        placeholder={stats.name}
-        value={confirmName}
-      />
-      <Button
-        disabled={isPending || confirmName !== stats.name}
-        onClick={() => {
-          startTransition(async () => {
-            await requestWorkspaceDeletion();
-            router.refresh();
-          });
-        }}
-        type="button"
-        variant="destructive"
-      >
-        {t("deleteWorkspace")}
-      </Button>
+        <form action={requestWorkspaceDeletionFromForm} className="space-y-4">
+          <Input
+            onChange={(event) => setConfirmName(event.target.value)}
+            placeholder={stats.name}
+            value={confirmName}
+          />
+          <DeleteWorkspaceButton disabled={confirmName !== stats.name} />
+        </form>
       </CardContent>
     </Card>
   );

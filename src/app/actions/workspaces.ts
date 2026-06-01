@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { getSessionCookieOptions } from "@/lib/firebase/session-cookies";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireWorkspaceMember, resolveWorkspaceRole } from "@/lib/firebase/workspace-access";
@@ -28,6 +29,13 @@ export async function setActiveWorkspace(workspaceId: string) {
   const jar = await cookies();
   jar.set("tk_workspace_id", workspaceId, getSessionCookieOptions());
   await setWorkspaceStatusCookie(workspace.status ?? "active");
+  revalidateWorkspaceCache({
+    entity: "workspace",
+    paths: ["/", "/agents", "/knowledge", "/skills", "/team", "/profile", "/workspace/settings", "/board"],
+    recordId: workspaceId,
+    userId: auth.userId,
+    workspaceId,
+  });
 
   return { userId: auth.userId, workspaceId };
 }

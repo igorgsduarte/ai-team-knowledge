@@ -30,6 +30,26 @@ export const usersRepository = {
     return { id: userId, ...data };
   },
 
+  async getUserProfileByWorkspace(
+    workspaceId: string,
+    userId: string
+  ): Promise<UserProfile | null> {
+    const workspaceDoc = await getFirestoreDb()
+      .collection(firestoreCollections.workspaces)
+      .doc(workspaceId)
+      .get();
+    if (!workspaceDoc.exists) {
+      return null;
+    }
+
+    const members = (workspaceDoc.data()?.members ?? []) as WorkspaceMember[];
+    if (!members.some((member) => member.userId === userId)) {
+      return null;
+    }
+
+    return this.getUserProfile(userId);
+  },
+
   async getUsersByWorkspace(workspaceId: string): Promise<WorkspaceUserProfile[]> {
     const workspaceDoc = await getFirestoreDb().collection(firestoreCollections.workspaces).doc(workspaceId).get();
     if (!workspaceDoc.exists) {

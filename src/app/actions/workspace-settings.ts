@@ -1,10 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireWorkspaceOwner } from "@/lib/firebase/workspace-access";
 import { workspacesRepository } from "@/lib/repositories/workspaces-repository";
-import { clearWorkspaceStatusCookie, setWorkspaceStatusCookie } from "@/lib/workspace/workspace-cookies";
+import { setWorkspaceStatusCookie } from "@/lib/workspace/workspace-cookies";
+
+export type ActionState = { ok: true } | { ok: false; error: string };
 
 export type WorkspaceStats = {
   fileCount: number;
@@ -33,30 +35,63 @@ export async function getWorkspaceStats(): Promise<WorkspaceStats> {
   };
 }
 
-export async function renameWorkspace(formData: FormData): Promise<void> {
+export async function renameWorkspace(formData: FormData): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceOwner(auth);
   const name = String(formData.get("name") || "").trim();
   if (!name) {
-    throw new Error("WORKSPACE_NAME_REQUIRED");
+    return { ok: false, error: "WORKSPACE_NAME_REQUIRED" };
   }
 
   await workspacesRepository.updateName(auth.workspaceId, name, auth.userId);
-  revalidatePath("/workspace/settings");
+  revalidateWorkspaceCache({
+    entity: "workspace",
+    paths: ["/workspace/settings", "/", "/team"],
+    recordId: auth.workspaceId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
-export async function requestWorkspaceDeletion(): Promise<void> {
+export async function renameWorkspaceFromForm(formData: FormData): Promise<void> {
+  await renameWorkspace(formData);
+}
+
+export async function requestWorkspaceDeletion(): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceOwner(auth);
   await workspacesRepository.markPendingDeletion(auth.workspaceId, auth.userId);
   await setWorkspaceStatusCookie("pending_deletion");
-  revalidatePath("/workspace/settings");
+  revalidateWorkspaceCache({
+    entity: "workspace",
+    paths: ["/workspace/settings", "/", "/team"],
+    recordId: auth.workspaceId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
-export async function restoreWorkspace(): Promise<void> {
+export async function requestWorkspaceDeletionFromForm(_formData: FormData): Promise<void> {
+  await requestWorkspaceDeletion();
+}
+
+export async function restoreWorkspace(): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   await requireWorkspaceOwner(auth);
   await workspacesRepository.restoreActive(auth.workspaceId, auth.userId);
   await setWorkspaceStatusCookie("active");
-  revalidatePath("/workspace/settings");
+  revalidateWorkspaceCache({
+    entity: "workspace",
+    paths: ["/workspace/settings", "/", "/team"],
+    recordId: auth.workspaceId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
+}
+
+export async function restoreWorkspaceFromForm(_formData: FormData): Promise<void> {
+  await restoreWorkspace();
 }

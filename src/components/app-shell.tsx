@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 import { BookOpen, Bot, Settings, Sparkles, User, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SignOutButton } from "@/components/sign-out-button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { getAuthContext } from "@/lib/firebase/auth";
 import { cn } from "@/lib/utils";
@@ -82,6 +83,9 @@ export async function AppShell({
         <Separator className="my-3" />
 
         <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-end px-3 py-1">
+            <ThemeToggle />
+          </div>
           {auth?.role === "owner" ? (
             <Link
               aria-current={section === "workspaceSettings" ? "page" : undefined}

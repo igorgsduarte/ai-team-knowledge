@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -17,6 +18,7 @@ type EntityMarkdownDrawerProps = {
   currentUserId?: string;
   entityId?: string;
   entityType?: Comment["entityType"];
+  initialComments?: Comment[];
   authorName: string;
   contentLabel: string;
   createdAt: string;
@@ -24,8 +26,6 @@ type EntityMarkdownDrawerProps = {
   editable: boolean;
   extra?: ReactNode;
   fields?: ReactNode;
-  loadContent: () => Promise<string | null>;
-  loadingLabel: string;
   onOpenChange: (open: boolean) => void;
   onSave: (formData: FormData) => Promise<void>;
   open: boolean;
@@ -47,8 +47,7 @@ export function EntityMarkdownDrawer({
   entityType,
   extra,
   fields,
-  loadContent,
-  loadingLabel,
+  initialComments = [],
   onOpenChange,
   onSave,
   open,
@@ -57,34 +56,22 @@ export function EntityMarkdownDrawer({
   savingLabel,
   tags,
 }: EntityMarkdownDrawerProps) {
+  const router = useRouter();
   const [content, setContent] = useState(previewContent);
-  const [loading, setLoading] = useState(false);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      setContent(previewContent);
     }
-
-    setContent(previewContent);
-    setLoading(true);
-    void loadContent()
-      .then((next) => {
-        if (next !== null) {
-          setContent(next);
-        }
-      })
-      .catch(() => {
-        setContent(previewContent);
-      })
-      .finally(() => setLoading(false));
-  }, [loadContent, open, previewContent]);
+  }, [open, previewContent]);
 
   function handleSubmit(formData: FormData) {
     formData.set("body", content);
     startTransition(async () => {
       await onSave(formData);
       onOpenChange(false);
+      router.refresh();
     });
   }
 
@@ -111,13 +98,13 @@ export function EntityMarkdownDrawer({
               <Label>{contentLabel}</Label>
               <MarkdownEditor onChange={setContent} value={content} />
             </div>
-            <Button className="self-start" disabled={pending || loading} type="submit">
+            <Button className="self-start" disabled={pending} type="submit">
               {pending ? savingLabel : saveLabel}
             </Button>
           </form>
         ) : (
           <div>
-            {loading ? <p className="text-sm text-muted-foreground">{loadingLabel}</p> : <MarkdownViewer value={content} />}
+            <MarkdownViewer value={content} />
           </div>
         )}
 
@@ -127,6 +114,7 @@ export function EntityMarkdownDrawer({
             currentUserId={currentUserId}
             entityId={entityId}
             entityType={entityType}
+            initialComments={initialComments}
           />
         ) : null}
       </div>

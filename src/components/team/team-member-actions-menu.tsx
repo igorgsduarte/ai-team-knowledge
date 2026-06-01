@@ -1,8 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import {
   MoreVertical,
   Pencil,
@@ -12,9 +10,9 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
-  removeWorkspaceMember,
-  setWorkspaceMemberStatus,
-  updateWorkspaceMemberRole,
+  removeWorkspaceMemberFromForm,
+  setWorkspaceMemberStatusFromForm,
+  updateWorkspaceMemberRoleFromForm,
 } from "@/app/actions/team-members";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { WorkspaceMemberRole, WorkspaceMemberStatus } from "@/lib/types/domain";
+import type { WorkspaceMemberRole } from "@/lib/types/domain";
 import type { WorkspaceUserProfile } from "@/lib/repositories/users-repository";
 
 type TeamMemberActionsMenuProps = {
@@ -63,34 +61,9 @@ export function TeamMemberActionsMenu({
   onEdit,
 }: TeamMemberActionsMenuProps) {
   const t = useTranslations("Team");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
 
   if (!canManage || !canManageTarget(actorRole, actorUserId, member)) {
     return null;
-  }
-
-  function run(action: () => Promise<void>) {
-    startTransition(async () => {
-      await action();
-      router.refresh();
-    });
-  }
-
-  function onRoleChange(role: Extract<WorkspaceMemberRole, "admin" | "member">) {
-    run(() => updateWorkspaceMemberRole(member.id, role));
-  }
-
-  function onStatusChange(status: WorkspaceMemberStatus) {
-    run(() => setWorkspaceMemberStatus(member.id, status));
-  }
-
-  function onRemove() {
-    if (!window.confirm(t("deleteConfirm", { name: member.name || member.email || member.id }))) {
-      return;
-    }
-
-    run(() => removeWorkspaceMember(member.id));
   }
 
   const canPromoteAdmin = actorRole === "owner";
@@ -100,7 +73,6 @@ export function TeamMemberActionsMenu({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={t("actionsMenu")}
-          disabled={pending}
           size="icon"
           type="button"
           variant="ghost"
@@ -110,7 +82,6 @@ export function TeamMemberActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem
-          disabled={pending}
           onClick={() => {
             onEdit();
           }}
@@ -119,43 +90,67 @@ export function TeamMemberActionsMenu({
           {t("editMember")}
         </DropdownMenuItem>
         {canPromoteAdmin ? (
-          <DropdownMenuItem
-            disabled={pending || member.role === "admin"}
-            onClick={() => onRoleChange("admin")}
-          >
-            <UserCog size={16} />
-            {t("makeAdmin")}
-          </DropdownMenuItem>
+          <form action={updateWorkspaceMemberRoleFromForm}>
+            <input name="userId" type="hidden" value={member.id} />
+            <input name="role" type="hidden" value="admin" />
+            <DropdownMenuItem asChild disabled={member.role === "admin"}>
+              <button type="submit">
+                <UserCog size={16} />
+                {t("makeAdmin")}
+              </button>
+            </DropdownMenuItem>
+          </form>
         ) : null}
-        <DropdownMenuItem
-          disabled={pending || member.role === "member"}
-          onClick={() => onRoleChange("member")}
-        >
-          <UserCog size={16} />
-          {t("makeMember")}
-        </DropdownMenuItem>
+        <form action={updateWorkspaceMemberRoleFromForm}>
+          <input name="userId" type="hidden" value={member.id} />
+          <input name="role" type="hidden" value="member" />
+          <DropdownMenuItem asChild disabled={member.role === "member"}>
+            <button type="submit">
+              <UserCog size={16} />
+              {t("makeMember")}
+            </button>
+          </DropdownMenuItem>
+        </form>
         {member.status === "inactive" ? (
-          <DropdownMenuItem
-            disabled={pending}
-            onClick={() => onStatusChange("active")}
-          >
-            <UserPlus size={16} />
-            {t("activateMember")}
-          </DropdownMenuItem>
+          <form action={setWorkspaceMemberStatusFromForm}>
+            <input name="userId" type="hidden" value={member.id} />
+            <input name="status" type="hidden" value="active" />
+            <DropdownMenuItem asChild>
+              <button type="submit">
+                <UserPlus size={16} />
+                {t("activateMember")}
+              </button>
+            </DropdownMenuItem>
+          </form>
         ) : (
-          <DropdownMenuItem
-            disabled={pending}
-            onClick={() => onStatusChange("inactive")}
-          >
-            <UserMinus size={16} />
-            {t("deactivateMember")}
-          </DropdownMenuItem>
+          <form action={setWorkspaceMemberStatusFromForm}>
+            <input name="userId" type="hidden" value={member.id} />
+            <input name="status" type="hidden" value="inactive" />
+            <DropdownMenuItem asChild>
+              <button type="submit">
+                <UserMinus size={16} />
+                {t("deactivateMember")}
+              </button>
+            </DropdownMenuItem>
+          </form>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={pending} onClick={onRemove} variant="destructive">
-          <Trash2 size={16} />
-          {t("deleteMember")}
-        </DropdownMenuItem>
+        <form action={removeWorkspaceMemberFromForm}>
+          <input name="userId" type="hidden" value={member.id} />
+          <DropdownMenuItem asChild variant="destructive">
+            <button
+              onClick={(event) => {
+                if (!window.confirm(t("deleteConfirm", { name: member.name || member.email || member.id }))) {
+                  event.preventDefault();
+                }
+              }}
+              type="submit"
+            >
+              <Trash2 size={16} />
+              {t("deleteMember")}
+            </button>
+          </DropdownMenuItem>
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );

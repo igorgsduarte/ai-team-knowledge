@@ -1,10 +1,9 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useState, useTransition } from "react";
+import { KeyboardEvent, useActionState, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
-import { sendWorkspaceInvites } from "@/app/actions/team-members";
+import { sendWorkspaceInvitesFromState, type ActionState } from "@/app/actions/team-members";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -21,12 +20,30 @@ function isValidEmail(value: string): boolean {
 
 export function TeamInviteDrawer({ actorRole }: TeamInviteDrawerProps) {
   const t = useTranslations("Team");
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [emails, setEmails] = useState<string[]>([]);
   const [role, setRole] = useState<WorkspaceInviteRole>("member");
-  const [pending, startTransition] = useTransition();
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(sendWorkspaceInvitesFromState, {
+    ok: false,
+    error: "",
+  });
+
+  const submittedEmails = useMemo(() => {
+    const normalizedInput = emailInput.trim().toLowerCase();
+    const nextEmails = [...emails];
+    if (normalizedInput && isValidEmail(normalizedInput) && !nextEmails.includes(normalizedInput)) {
+      nextEmails.push(normalizedInput);
+    }
+    return nextEmails.join(",");
+  }, [emailInput, emails]);
+
+  useEffect(() => {
+    if (state.ok) {
+      resetForm();
+      setOpen(false);
+    }
+  }, [state]);
 
   function resetForm() {
     setEmailInput("");
@@ -50,26 +67,6 @@ export function TeamInviteDrawer({ actorRole }: TeamInviteDrawerProps) {
     }
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const pendingEmail = emailInput.trim();
-    const nextEmails = [...emails];
-    if (pendingEmail && isValidEmail(pendingEmail) && !nextEmails.includes(pendingEmail.toLowerCase())) {
-      nextEmails.push(pendingEmail.toLowerCase());
-    }
-
-    if (nextEmails.length === 0) {
-      return;
-    }
-
-    startTransition(async () => {
-      await sendWorkspaceInvites({ emails: nextEmails, role });
-      resetForm();
-      setOpen(false);
-      router.refresh();
-    });
-  }
-
   return (
     <>
       <Button onClick={() => setOpen(true)} type="button">
@@ -86,7 +83,8 @@ export function TeamInviteDrawer({ actorRole }: TeamInviteDrawerProps) {
         open={open}
         title={t("inviteDrawerTitle")}
       >
-        <form className="grid gap-5" onSubmit={onSubmit}>
+        <form action={formAction} className="grid gap-5">
+          <input name="emails" type="hidden" value={submittedEmails} />
           <div className="grid gap-2">
             <Label htmlFor="team-invite-email">{t("inviteEmailLabel")}</Label>
             <Input
@@ -104,6 +102,7 @@ export function TeamInviteDrawer({ actorRole }: TeamInviteDrawerProps) {
             <select
               className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
               id="team-invite-role"
+              name="role"
               onChange={(event) => setRole(event.target.value as WorkspaceInviteRole)}
               value={role}
             >
@@ -131,6 +130,7 @@ export function TeamInviteDrawer({ actorRole }: TeamInviteDrawerProps) {
           <Button disabled={pending} type="submit">
             {pending ? t("sendingInvites") : t("sendInvites", { count: emails.length || 1 })}
           </Button>
+          {!state.ok && state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
         </form>
       </Drawer>
     </>

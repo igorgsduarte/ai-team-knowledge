@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { createComment, deleteComment, listComments, updateComment } from "@/app/actions/comments";
+import { createComment, deleteComment, updateComment } from "@/app/actions/comments";
 import { EntityCardAuthor } from "@/components/ui/entity-card-author";
 import type { Comment } from "@/lib/types/domain";
 
@@ -11,6 +12,7 @@ type EntityCommentsSectionProps = {
   currentUserId: string;
   entityId: string;
   entityType: Comment["entityType"];
+  initialComments: Comment[];
 };
 
 export function EntityCommentsSection({
@@ -18,67 +20,48 @@ export function EntityCommentsSection({
   currentUserId,
   entityId,
   entityType,
+  initialComments,
 }: EntityCommentsSectionProps) {
   const t = useTranslations("Common");
-  const [comments, setComments] = useState<Comment[]>([]);
+  const router = useRouter();
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingBody, setEditingBody] = useState("");
-  const [loading, setLoading] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const loadComments = useCallback(async () => {
-    if (!entityId) {
-      setComments([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const next = await listComments(entityType, entityId);
-      setComments(next);
-    } finally {
-      setLoading(false);
-    }
-  }, [entityId, entityType]);
-
-  useEffect(() => {
-    void loadComments();
-  }, [loadComments]);
-
-  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleCreate(formData: FormData) {
     const body = draft.trim();
     if (!body) {
       return;
     }
-    const formData = new FormData();
     formData.set("entityType", entityType);
     formData.set("entityId", entityId);
     formData.set("body", body);
     startTransition(async () => {
       await createComment(formData);
       setDraft("");
-      await loadComments();
+      router.refresh();
     });
   }
 
-  function handleUpdate(commentId: string) {
+  function handleUpdate(commentId: string, formData: FormData) {
     const body = editingBody.trim();
     if (!body) {
       return;
     }
+    formData.set("body", body);
     startTransition(async () => {
-      await updateComment(commentId, body);
+      await updateComment(commentId, formData);
       setEditingId(null);
       setEditingBody("");
-      await loadComments();
+      router.refresh();
     });
   }
 
   function handleDelete(commentId: string) {
     startTransition(async () => {
       await deleteComment(commentId);
-      await loadComments();
+      router.refresh();
     });
   }
 
@@ -86,7 +69,7 @@ export function EntityCommentsSection({
     <section className="entity-comments-section">
       <h3 className="entity-comments-title">{t("commentsTitle")}</h3>
 
-      <form className="entity-comments-form" onSubmit={handleCreate}>
+      <form action={handleCreate} className="entity-comments-form">
         <textarea
           onChange={(event) => setDraft(event.target.value)}
           placeholder={t("commentPlaceholder")}
@@ -98,11 +81,10 @@ export function EntityCommentsSection({
         </button>
       </form>
 
-      {loading ? <p className="muted text-sm">{t("loading")}</p> : null}
-      {!loading && comments.length === 0 ? <p className="muted text-sm">{t("commentEmpty")}</p> : null}
+      {initialComments.length === 0 ? <p className="muted text-sm">{t("commentEmpty")}</p> : null}
 
       <ul className="entity-comments-list">
-        {comments.map((comment) => {
+        {initialComments.map((comment) => {
           const authorName = authorNames[comment.createdBy] ?? t("unknownAuthor");
           const isAuthor = comment.createdBy === currentUserId;
           const isEditing = editingId === comment.id;
@@ -111,8 +93,9 @@ export function EntityCommentsSection({
             <li className="entity-comment-item" key={comment.id}>
               <EntityCardAuthor authorName={authorName} createdAt={comment.createdAt} />
               {isEditing ? (
-                <div className="entity-comment-edit">
+                <form action={(formData) => handleUpdate(comment.id, formData)} className="entity-comment-edit">
                   <textarea
+                    name="body"
                     onChange={(event) => setEditingBody(event.target.value)}
                     rows={3}
                     value={editingBody}
@@ -121,8 +104,7 @@ export function EntityCommentsSection({
                     <button
                       className="primary-button"
                       disabled={pending || !editingBody.trim()}
-                      onClick={() => handleUpdate(comment.id)}
-                      type="button"
+                      type="submit"
                     >
                       {pending ? t("saving") : t("commentSave")}
                     </button>
@@ -137,7 +119,7 @@ export function EntityCommentsSection({
                       {t("cancel")}
                     </button>
                   </div>
-                </div>
+                </form>
               ) : (
                 <>
                   <p className="entity-comment-body">{comment.body}</p>
@@ -153,14 +135,11 @@ export function EntityCommentsSection({
                       >
                         {t("commentEdit")}
                       </button>
-                      <button
-                        className="pill-link"
-                        disabled={pending}
-                        onClick={() => handleDelete(comment.id)}
-                        type="button"
-                      >
-                        {t("commentDelete")}
-                      </button>
+                      <form action={() => handleDelete(comment.id)}>
+                        <button className="pill-link" disabled={pending} type="submit">
+                          {pending ? t("saving") : t("commentDelete")}
+                        </button>
+                      </form>
                     </div>
                   ) : null}
                 </>

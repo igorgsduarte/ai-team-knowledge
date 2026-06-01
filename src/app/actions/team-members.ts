@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireEnrichedAuthContext } from "@/lib/firebase/auth";
 import { requireWorkspaceAdmin } from "@/lib/firebase/workspace-access";
 import { usersRepository } from "@/lib/repositories/users-repository";
@@ -8,6 +8,8 @@ import { workspacesRepository } from "@/lib/repositories/workspaces-repository";
 import { deliverWorkspaceInvite } from "@/lib/workspace/invite-delivery";
 import type { WorkspaceMemberRole, WorkspaceMemberStatus } from "@/lib/types/domain";
 import type { WorkspaceInviteRole } from "@/lib/types/workspace-lifecycle";
+
+export type ActionState = { ok: true } | { ok: false; error: string };
 
 function normalizeEmails(raw: string[]): string[] {
   const seen = new Set<string>();
@@ -42,17 +44,17 @@ function parseMemberRole(value: string): Extract<WorkspaceMemberRole, "admin" | 
 export async function sendWorkspaceInvites(input: {
   emails: string[];
   role: WorkspaceInviteRole;
-}): Promise<void> {
+}): Promise<ActionState> {
   const auth = await requireEnrichedAuthContext();
   const actor = await requireWorkspaceAdmin(auth);
 
   if (actor.role === "admin" && input.role === "admin") {
-    throw new Error("ADMIN_CANNOT_INVITE_ADMIN");
+    return { ok: false, error: "ADMIN_CANNOT_INVITE_ADMIN" };
   }
 
   const emails = normalizeEmails(input.emails);
   if (emails.length === 0) {
-    throw new Error("INVITE_EMAIL_REQUIRED");
+    return { ok: false, error: "INVITE_EMAIL_REQUIRED" };
   }
 
   for (const email of emails) {
@@ -64,8 +66,13 @@ export async function sendWorkspaceInvites(input: {
     });
   }
 
-  revalidatePath("/team");
-  revalidatePath("/workspace/settings");
+  revalidateWorkspaceCache({
+    entity: "workspace-invites",
+    paths: ["/team", "/workspace/settings"],
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
 export async function updateWorkspaceMemberRole(
@@ -84,7 +91,13 @@ export async function updateWorkspaceMemberRole(
     auth.userId
   );
 
-  revalidatePath("/team");
+  revalidateWorkspaceCache({
+    entity: "team",
+    paths: ["/team", "/workspace/settings"],
+    recordId: userId,
+    userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function setWorkspaceMemberStatus(
@@ -103,7 +116,13 @@ export async function setWorkspaceMemberStatus(
     auth.userId
   );
 
-  revalidatePath("/team");
+  revalidateWorkspaceCache({
+    entity: "team",
+    paths: ["/team", "/workspace/settings"],
+    recordId: userId,
+    userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function removeWorkspaceMember(userId: string): Promise<void> {
@@ -118,7 +137,13 @@ export async function removeWorkspaceMember(userId: string): Promise<void> {
     auth.userId
   );
 
-  revalidatePath("/team");
+  revalidateWorkspaceCache({
+    entity: "team",
+    paths: ["/team", "/workspace/settings"],
+    recordId: userId,
+    userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
 export async function updateWorkspaceMemberProfile(
@@ -129,11 +154,56 @@ export async function updateWorkspaceMemberProfile(
   await requireWorkspaceAdmin(auth);
 
   await usersRepository.updateProfile(userId, input);
-  revalidatePath("/team");
-  revalidatePath("/profile");
+  revalidateWorkspaceCache({
+    entity: "profile",
+    paths: ["/team", "/profile"],
+    recordId: userId,
+    userId,
+    workspaceId: auth.workspaceId,
+  });
 }
 
-export async function sendWorkspaceInvitesFromForm(formData: FormData): Promise<void> {
+export async function updateWorkspaceMemberProfileFromForm(formData: FormData): Promise<ActionState> {
+  const userId = String(formData.get("userId") || "");
+  if (!userId) {
+    return { ok: false, error: "USER_ID_REQUIRED" };
+  }
+
+  await updateWorkspaceMemberProfile(userId, {
+    area: String(formData.get("area") || ""),
+    bio: String(formData.get("bio") || ""),
+    name: String(formData.get("name") || ""),
+  });
+  return { ok: true };
+}
+
+export async function updateWorkspaceMemberProfileFromState(
+  _previousState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  return updateWorkspaceMemberProfileFromForm(formData);
+}
+
+export async function setWorkspaceMemberStatusFromForm(formData: FormData): Promise<void> {
+  const userId = String(formData.get("userId") || "");
+  const status = String(formData.get("status") || "active") as WorkspaceMemberStatus;
+  if (!userId) {
+    return;
+  }
+
+  await setWorkspaceMemberStatus(userId, status);
+}
+
+export async function removeWorkspaceMemberFromForm(formData: FormData): Promise<void> {
+  const userId = String(formData.get("userId") || "");
+  if (!userId) {
+    return;
+  }
+
+  await removeWorkspaceMember(userId);
+}
+
+export async function sendWorkspaceInvitesFromForm(formData: FormData): Promise<ActionState> {
   const emailsRaw = String(formData.get("emails") || "");
   const emails = emailsRaw
     .split(",")
@@ -141,7 +211,14 @@ export async function sendWorkspaceInvitesFromForm(formData: FormData): Promise<
     .filter(Boolean);
   const role = parseInviteRole(String(formData.get("role") || "member"));
 
-  await sendWorkspaceInvites({ emails, role });
+  return sendWorkspaceInvites({ emails, role });
+}
+
+export async function sendWorkspaceInvitesFromState(
+  _previousState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  return sendWorkspaceInvitesFromForm(formData);
 }
 
 export async function updateWorkspaceMemberRoleFromForm(formData: FormData): Promise<void> {

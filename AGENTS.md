@@ -12,6 +12,9 @@ Plataforma colaborativa de conhecimento por workspace, com board, base de conhec
 - `src/lib`: firebase, repositórios, tipos de domínio e MCP
 - `src/components`: UI e formulários
 - `src/tests/integration`: testes de integração
+- `.agents/skills/dev-planner`: skill Codex-native para criar planos executáveis
+- `.agents/skills/dev-coder`: skill Codex-native para executar planos e manter bookkeeping
+- `.agents/plans`: raiz padrão para novos planos Codex
 - `.cursor/memory/nextjs-firebase-migration-team-ai-knowledge`: plano, épicos, ADR e sessão
 
 ## Convenções

@@ -1,9 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateWorkspaceCache } from "@/lib/dal/cache-tags";
 import { requireAuthContext } from "@/lib/firebase/auth";
 import { userSkillsRepository } from "@/lib/repositories/user-skills-repository";
 import type { UserSkillLevel } from "@/lib/types/domain";
+
+type ActionState = { ok: true } | { ok: false; error: string };
 
 function parseLevel(raw: FormDataEntryValue | null): UserSkillLevel {
   const value = String(raw || "beginner");
@@ -13,16 +15,16 @@ function parseLevel(raw: FormDataEntryValue | null): UserSkillLevel {
   return "beginner";
 }
 
-export async function addUserSkill(formData: FormData): Promise<void> {
+export async function addUserSkill(formData: FormData): Promise<ActionState> {
   const auth = await requireAuthContext();
   const skillId = String(formData.get("skillId") || "");
   if (!skillId) {
-    return;
+    return { ok: false, error: "SKILL_ID_REQUIRED" };
   }
 
   const existing = await userSkillsRepository.findByUserAndSkill(auth.workspaceId, auth.userId, skillId);
   if (existing) {
-    return;
+    return { ok: false, error: "USER_SKILL_EXISTS" };
   }
 
   await userSkillsRepository.add(auth.workspaceId, {
@@ -31,15 +33,24 @@ export async function addUserSkill(formData: FormData): Promise<void> {
     level: parseLevel(formData.get("level")),
   });
 
-  revalidatePath("/skills");
-  revalidatePath("/team");
-  revalidatePath("/profile");
+  revalidateWorkspaceCache({
+    entity: "user-skills",
+    paths: ["/skills", "/team", "/profile"],
+    recordId: skillId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
+  return { ok: true };
 }
 
 export async function removeUserSkill(userSkillId: string): Promise<void> {
   const auth = await requireAuthContext();
   await userSkillsRepository.remove(auth.workspaceId, userSkillId);
-  revalidatePath("/skills");
-  revalidatePath("/team");
-  revalidatePath("/profile");
+  revalidateWorkspaceCache({
+    entity: "user-skills",
+    paths: ["/skills", "/team", "/profile"],
+    recordId: userSkillId,
+    userId: auth.userId,
+    workspaceId: auth.workspaceId,
+  });
 }

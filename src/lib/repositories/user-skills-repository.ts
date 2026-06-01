@@ -32,6 +32,28 @@ export const userSkillsRepository = {
     return snapshot.size;
   },
 
+  async countBySkills(workspaceId: string, skillIds: string[]): Promise<Record<string, number>> {
+    const ids = new Set(skillIds);
+    const counts = Object.fromEntries(skillIds.map((skillId) => [skillId, 0]));
+    if (ids.size === 0) {
+      return counts;
+    }
+
+    const snapshot = await getFirestoreDb()
+      .collection(firestoreCollections.userSkills)
+      .where("workspaceId", "==", workspaceId)
+      .get();
+
+    for (const doc of snapshot.docs) {
+      const userSkill = doc.data() as UserSkill;
+      if (ids.has(userSkill.skillId)) {
+        counts[userSkill.skillId] = (counts[userSkill.skillId] ?? 0) + 1;
+      }
+    }
+
+    return counts;
+  },
+
   async add(
     workspaceId: string,
     input: Omit<UserSkill, "id" | "workspaceId">

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -211,6 +212,26 @@ async function seedFirestoreUser(db, user, uid) {
   );
 }
 
+async function seedMarkdownContent(db, bucket, entityType, entityId, content, authorId) {
+  const path = `workspaces/${workspaceId}/${entityType}/${entityId}/v1.md`;
+  await bucket.file(path).save(content, { contentType: "text/markdown" });
+  await db.collection("files").doc(`${entityType}-${entityId}-file-1`).set(
+    {
+      id: `${entityType}-${entityId}-file-1`,
+      workspaceId,
+      entityType,
+      entityId,
+      path,
+      version: 1,
+      authorId,
+      contentHash: createHash("sha256").update(content).digest("hex"),
+      contentType: "text/markdown",
+      createdAt: now,
+    },
+    { merge: true }
+  );
+}
+
 async function main() {
   initFirebase();
 
@@ -288,16 +309,16 @@ async function main() {
   }
 
   const skillEntries = [
-    { id: "skill-1", name: "React", tags: ["frontend"], description: "Componentes, hooks e SSR." },
-    { id: "skill-2", name: "TypeScript", tags: ["frontend"], description: "Tipagem estrita em domínio e UI." },
-    { id: "skill-3", name: "Firebase", tags: ["backend"], description: "Auth, Firestore e Storage." },
-    { id: "skill-4", name: "Playwright", tags: ["qa"], description: "Testes visuais e E2E." },
-    { id: "skill-5", name: "Figma", tags: ["design"], description: "Handoff e design systems." },
-    { id: "skill-6", name: "Python", tags: ["data"], description: "Scripts e notebooks." },
-    { id: "skill-7", name: "SQL", tags: ["data"], description: "Consultas analíticas." },
-    { id: "skill-8", name: "Product Discovery", tags: ["product"], description: "Entrevistas e priorização." },
-    { id: "skill-9", name: "Next.js", tags: ["frontend"], description: "App Router e Server Actions." },
-    { id: "skill-10", name: "Markdown", tags: ["content"], description: "Documentação e drawers." },
+    { id: "skill-1", title: "React", tags: ["frontend"], description: "Componentes, hooks e SSR.", installationNotes: "Use pnpm e valide componentes com type-check.", body: "# React\n\nComponentes, hooks e SSR para interfaces do workspace." },
+    { id: "skill-2", title: "TypeScript", tags: ["frontend"], description: "Tipagem estrita em domínio e UI.", installationNotes: "Rodar tsc antes de publicar mudanças.", body: "# TypeScript\n\nContratos de domínio, Server Actions e componentes tipados." },
+    { id: "skill-3", title: "Firebase", tags: ["backend"], description: "Auth, Firestore e Storage.", installationNotes: "Configurar FIREBASE_PROJECT_ID e credenciais Admin.", body: "# Firebase\n\nAuth, Firestore, Storage e isolamento por workspaceId." },
+    { id: "skill-4", title: "Playwright", tags: ["qa"], description: "Testes visuais e E2E.", installationNotes: "Executar playwright install quando o browser local faltar.", body: "# Playwright\n\nTestes visuais, navegação e validação de fluxos críticos." },
+    { id: "skill-5", title: "Figma", tags: ["design"], description: "Handoff e design systems.", installationNotes: "Anexar frames de referência nos cards de knowledge.", body: "# Figma\n\nHandoff, tokens e revisão visual de componentes." },
+    { id: "skill-6", title: "Python", tags: ["data"], description: "Scripts e notebooks.", installationNotes: "Usar ambiente isolado para scripts de análise.", body: "# Python\n\nScripts de apoio, notebooks e automações de dados." },
+    { id: "skill-7", title: "SQL", tags: ["data"], description: "Consultas analíticas.", installationNotes: "Documentar queries relevantes em knowledge.", body: "# SQL\n\nConsultas analíticas e exploração de dados." },
+    { id: "skill-8", title: "Product Discovery", tags: ["product"], description: "Entrevistas e priorização.", installationNotes: "Registrar aprendizados como knowledge articles.", body: "# Product Discovery\n\nEntrevistas, hipóteses e priorização de oportunidades." },
+    { id: "skill-9", title: "Next.js", tags: ["frontend"], description: "App Router e Server Actions.", installationNotes: "Usar corepack pnpm para build e start.", body: "# Next.js\n\nApp Router, SSR, Server Actions e cache por workspace." },
+    { id: "skill-10", title: "Markdown", tags: ["content"], description: "Documentação e drawers.", installationNotes: "Preferir headings curtos e exemplos executáveis.", body: "# Markdown\n\nDocumentação clara para conteúdo, skills e agents." },
   ];
 
   for (const entry of skillEntries) {
@@ -305,9 +326,10 @@ async function main() {
       {
         id: entry.id,
         workspaceId,
-        name: entry.name,
-        prompt: entry.description,
+        title: entry.title,
+        name: entry.title,
         description: entry.description,
+        installationNotes: entry.installationNotes,
         tags: entry.tags,
         createdBy: demoId,
         createdAt: now,
@@ -330,7 +352,7 @@ async function main() {
     await db.collection("userSkills").doc(entry.id).set({ workspaceId, ...entry }, { merge: true });
   }
 
-  await db.collection("comments").doc("comment-1").set(
+  await db.collection("knowledge").doc("k-6").collection("comments").doc("comment-1").set(
     {
       id: "comment-1",
       workspaceId,
@@ -343,13 +365,84 @@ async function main() {
     { merge: true }
   );
 
+  await db.collection("skills").doc("skill-9").collection("comments").doc("comment-2").set(
+    {
+      id: "comment-2",
+      workspaceId,
+      entityType: "skill",
+      entityId: "skill-9",
+      body: "Essa skill deve cobrir cache e Server Actions.",
+      createdBy: aliceId,
+      createdAt: now,
+    },
+    { merge: true }
+  );
+
+  const agentEntries = [
+    {
+      id: "agent-pr-reviewer",
+      title: "Revisor de PR",
+      description: "Avalia riscos, testes e clareza antes do merge.",
+      installationNotes: "Conectar ao GitHub e fornecer diff do PR.",
+      tags: ["code-review", "qa"],
+      body: "# Revisor de PR\n\nPriorize bugs, regressões, segurança e testes faltantes.",
+      createdBy: aliceId,
+    },
+    {
+      id: "agent-onboarding",
+      title: "Onboarding Bot",
+      description: "Ajuda novos membros a navegar no conhecimento do workspace.",
+      installationNotes: "Publicar junto com o guia de onboarding atualizado.",
+      tags: ["onboarding", "knowledge"],
+      body: "# Onboarding Bot\n\nResponda com links de knowledge e próximos passos práticos.",
+      createdBy: demoId,
+    },
+  ];
+
+  for (const entry of agentEntries) {
+    await db.collection("agents").doc(entry.id).set(
+      {
+        id: entry.id,
+        workspaceId,
+        title: entry.title,
+        name: entry.title,
+        description: entry.description,
+        summary: entry.description,
+        installationNotes: entry.installationNotes,
+        tags: entry.tags,
+        createdBy: entry.createdBy,
+        createdAt: now,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+  }
+
+  await db.collection("agents").doc("agent-pr-reviewer").collection("comments").doc("comment-3").set(
+    {
+      id: "comment-3",
+      workspaceId,
+      entityType: "agent",
+      entityId: "agent-pr-reviewer",
+      body: "Adicionar checklist de segurança antes de usar em PRs externos.",
+      createdBy: bobId,
+      createdAt: now,
+    },
+    { merge: true }
+  );
+
   const agentsMarkdown = `# Agents\n\n## Papel\nAssistente do workspace Acme.\n\n## Stack\nNext.js, Firebase, Playwright.\n\n## Convenções\n- Knowledge como home\n- Drawers com markdown\n- MCP oculto na UI`;
-  const agentsPath = `workspaces/${workspaceId}/agents/agents-md/v1.md`;
 
   try {
     const { getStorage } = await import("firebase-admin/storage");
     const bucket = getStorage().bucket();
-    await bucket.file(agentsPath).save(agentsMarkdown, { contentType: "text/markdown" });
+    for (const entry of skillEntries) {
+      await seedMarkdownContent(db, bucket, "skill", entry.id, entry.body, demoId);
+    }
+    for (const entry of agentEntries) {
+      await seedMarkdownContent(db, bucket, "agents", entry.id, entry.body, entry.createdBy);
+    }
+    await seedMarkdownContent(db, bucket, "agents", "agents-md", agentsMarkdown, demoId);
     await db.collection("agents").doc("agents-seed-1").set(
       {
         id: "agents-seed-1",
@@ -357,28 +450,13 @@ async function main() {
         version: 1,
         status: "published",
         authorId: demoId,
-        storagePath: agentsPath,
-        createdAt: now,
-      },
-      { merge: true }
-    );
-    await db.collection("files").doc("agents-seed-file-1").set(
-      {
-        id: "agents-seed-file-1",
-        workspaceId,
-        entityType: "agents",
-        entityId: "agents-md",
-        path: agentsPath,
-        version: 1,
-        authorId: demoId,
-        contentHash: "seed",
-        contentType: "text/markdown",
+        storagePath: `workspaces/${workspaceId}/agents/agents-md/v1.md`,
         createdAt: now,
       },
       { merge: true }
     );
   } catch (error) {
-    console.warn("Agents.md storage seed skipped:", error?.message || error);
+    console.warn("Markdown storage seed skipped:", error?.message || error);
   }
 
   console.log(`Firestore seed complete for workspace "${workspaceId}".`);

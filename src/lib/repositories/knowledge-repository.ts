@@ -90,6 +90,18 @@ export const knowledgeRepository = {
     return migrateLegacyBody(workspaceId, item);
   },
 
+  async listWithContent(
+    workspaceId: string
+  ): Promise<Array<KnowledgeItem & { content: string | null }>> {
+    const items = await this.list(workspaceId);
+    return Promise.all(
+      items.map(async (item) => ({
+        ...item,
+        content: await this.getContent(workspaceId, item.id),
+      }))
+    );
+  },
+
   async create(
     workspaceId: string,
     input: {

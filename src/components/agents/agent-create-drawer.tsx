@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { createAgent } from "@/app/actions/agents";
@@ -8,6 +9,7 @@ import { MarkdownEditor } from "@/components/ui/markdown-editor";
 
 export function AgentCreateDrawer() {
   const t = useTranslations("Agents");
+  const router = useRouter();
   const [body, setBody] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -18,6 +20,7 @@ export function AgentCreateDrawer() {
       await createAgent(formData);
       setBody("");
       setOpen(false);
+      router.refresh();
     });
   }
 
@@ -29,11 +32,19 @@ export function AgentCreateDrawer() {
       <Drawer onOpenChange={setOpen} open={open} size="wide" title={t("drawerCreateTitle")}>
         <form action={onSubmit} className="drawer-form">
           <label>
-            {t("fieldName")}
-            <input name="name" placeholder={t("namePlaceholder")} required />
+            {t("fieldTitle")}
+            <input name="title" placeholder={t("namePlaceholder")} required />
+          </label>
+          <label>
+            {t("fieldDescription")}
+            <textarea name="description" placeholder={t("descriptionPlaceholder")} rows={3} />
+          </label>
+          <label>
+            {t("fieldInstallationNotes")}
+            <textarea name="installationNotes" placeholder={t("installationPlaceholder")} rows={3} />
           </label>
           <div className="entity-drawer-field">
-            <span className="entity-drawer-field-label">{t("fieldBody")}</span>
+            <span className="entity-drawer-field-label">{t("fieldContent")}</span>
             <MarkdownEditor onChange={setBody} value={body} />
           </div>
           <label>

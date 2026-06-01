@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { createSkill } from "@/app/actions/skills";
@@ -8,16 +9,18 @@ import { MarkdownEditor } from "@/components/ui/markdown-editor";
 
 export function SkillCreateDrawer() {
   const t = useTranslations("Skills");
-  const [description, setDescription] = useState("");
+  const router = useRouter();
+  const [body, setBody] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function onSubmit(formData: FormData) {
-    formData.set("description", description);
+    formData.set("body", body);
     startTransition(async () => {
       await createSkill(formData);
-      setDescription("");
+      setBody("");
       setOpen(false);
+      router.refresh();
     });
   }
 
@@ -29,12 +32,20 @@ export function SkillCreateDrawer() {
       <Drawer onOpenChange={setOpen} open={open} size="wide" title={t("drawerTitle")}>
         <form action={onSubmit} className="drawer-form">
           <label>
-            {t("fieldName")}
-            <input name="name" placeholder={t("namePlaceholder")} required />
+            {t("fieldTitle")}
+            <input name="title" placeholder={t("namePlaceholder")} required />
+          </label>
+          <label>
+            {t("fieldDescription")}
+            <textarea name="description" placeholder={t("descriptionPlaceholder")} rows={3} />
+          </label>
+          <label>
+            {t("fieldInstallationNotes")}
+            <textarea name="installationNotes" placeholder={t("installationPlaceholder")} rows={3} />
           </label>
           <div className="entity-drawer-field">
-            <span className="entity-drawer-field-label">{t("fieldPrompt")}</span>
-            <MarkdownEditor onChange={setDescription} value={description} />
+            <span className="entity-drawer-field-label">{t("fieldContent")}</span>
+            <MarkdownEditor onChange={setBody} value={body} />
           </div>
           <label>
             {t("fieldTags")}

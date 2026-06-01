@@ -2,23 +2,60 @@ import "server-only";
 import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { Comment } from "@/lib/types/domain";
 
+const ENTITY_COLLECTION: Record<Comment["entityType"], string> = {
+  agent: firestoreCollections.agents,
+  knowledge: firestoreCollections.knowledge,
+  skill: firestoreCollections.skills,
+};
+
+function commentsCollection(entityType: Comment["entityType"], entityId: string) {
+  return getFirestoreDb()
+    .collection(ENTITY_COLLECTION[entityType])
+    .doc(entityId)
+    .collection(firestoreCollections.comments);
+}
+
 export const commentsRepository = {
   async listByEntity(workspaceId: string, entityType: Comment["entityType"], entityId: string): Promise<Comment[]> {
-    const snapshot = await getFirestoreDb()
-      .collection(firestoreCollections.comments)
-      .where("workspaceId", "==", workspaceId)
-      .where("entityType", "==", entityType)
-      .where("entityId", "==", entityId)
-      .get();
+    const snapshot = await commentsCollection(entityType, entityId).where("workspaceId", "==", workspaceId).get();
 
     return snapshot.docs
       .map((doc) => doc.data() as Comment)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
+  async countByEntities(
+    workspaceId: string,
+    entityType: Comment["entityType"],
+    entityIds: string[]
+  ): Promise<Record<string, number>> {
+    const ids = new Set(entityIds);
+    const counts = Object.fromEntries(entityIds.map((entityId) => [entityId, 0]));
+    if (ids.size === 0) {
+      return counts;
+    }
+
+    await Promise.all(
+      [...ids].map(async (entityId) => {
+        const snapshot = await commentsCollection(entityType, entityId)
+          .where("workspaceId", "==", workspaceId)
+          .get();
+        counts[entityId] = snapshot.size;
+      })
+    );
+
+    return counts;
+  },
+
   async getById(workspaceId: string, commentId: string): Promise<Comment | null> {
-    const doc = await getFirestoreDb().collection(firestoreCollections.comments).doc(commentId).get();
-    if (!doc.exists) {
+    const snapshot = await getFirestoreDb()
+      .collectionGroup(firestoreCollections.comments)
+      .where("workspaceId", "==", workspaceId)
+      .where("id", "==", commentId)
+      .limit(1)
+      .get();
+    const doc = snapshot.docs[0];
+    if (!doc) {
       return null;
     }
     const item = doc.data() as Comment;
@@ -36,7 +73,7 @@ export const commentsRepository = {
       ...input,
     };
 
-    await getFirestoreDb().collection(firestoreCollections.comments).doc(item.id).set(item);
+    await commentsCollection(item.entityType, item.entityId).doc(item.id).set(item);
     return item;
   },
 
@@ -49,7 +86,7 @@ export const commentsRepository = {
       ...item,
       body,
     };
-    await getFirestoreDb().collection(firestoreCollections.comments).doc(commentId).set(updated);
+    await commentsCollection(updated.entityType, updated.entityId).doc(commentId).set(updated);
     return updated;
   },
 
@@ -58,7 +95,7 @@ export const commentsRepository = {
     if (!item) {
       return false;
     }
-    await getFirestoreDb().collection(firestoreCollections.comments).doc(commentId).delete();
+    await commentsCollection(item.entityType, item.entityId).doc(commentId).delete();
     return true;
   },
 };

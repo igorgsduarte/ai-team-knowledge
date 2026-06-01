@@ -6,10 +6,11 @@ import { KnowledgeCard } from "@/components/knowledge/knowledge-card";
 import { KnowledgeDetailDrawer } from "@/components/knowledge/knowledge-detail-drawer";
 import { KnowledgeToolbar } from "@/components/knowledge/knowledge-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
+import type { Comment, KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
 
 type KnowledgeCardView = {
   authorName: string;
+  comments: Comment[];
   commentCount: number;
   content: string;
   item: KnowledgeItem;
@@ -40,7 +41,7 @@ export function KnowledgePageClient({
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
   const [type, setType] = useState<"all" | KnowledgeType>("all");
-  const [selected, setSelected] = useState<KnowledgeCardView | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const visible = useMemo(
     () =>
@@ -56,6 +57,7 @@ export function KnowledgePageClient({
       }),
     [authorId, cards, query, tag, type]
   );
+  const selected = selectedId ? cards.find((card) => card.item.id === selectedId) ?? null : null;
 
   return (
     <>
@@ -79,7 +81,7 @@ export function KnowledgePageClient({
             currentUserId={currentUserId}
             item={card.item}
             key={card.item.id}
-            onSelect={() => setSelected(card)}
+            onSelect={() => setSelectedId(card.item.id)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
@@ -89,10 +91,11 @@ export function KnowledgePageClient({
         authorNames={authorNames}
         content={selected?.content ?? ""}
         currentUserId={currentUserId}
+        initialComments={selected?.comments ?? []}
         item={selected?.item ?? null}
         onOpenChange={(open) => {
           if (!open) {
-            setSelected(null);
+            setSelectedId(null);
           }
         }}
         open={selected !== null}

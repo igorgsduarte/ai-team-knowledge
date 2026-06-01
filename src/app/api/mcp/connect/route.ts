@@ -7,6 +7,7 @@ import { mcpConnectSchema } from "@/lib/validation/mcp";
 const MCP_RATE_LIMIT = 20;
 const MCP_RATE_WINDOW_MS = 10 * 60 * 1000;
 
+// External MCP contract: callers authenticate with apiKey + workspaceId over HTTP.
 export async function POST(req: Request): Promise<Response> {
   if (!enforceRateLimit(req, "mcp-connect", MCP_RATE_LIMIT, MCP_RATE_WINDOW_MS)) {
     return apiTooManyRequests();

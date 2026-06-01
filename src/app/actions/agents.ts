@@ -58,7 +58,6 @@ export async function updateAgent(agentId: string, formData: FormData): Promise<
   }
 
   await agentsRepository.update(auth.workspaceId, agentId, {
-    authorId: auth.userId,
     body: String(formData.get("body") || ""),
     description: String(formData.get("description") || ""),
     installationNotes: String(formData.get("installationNotes") || ""),

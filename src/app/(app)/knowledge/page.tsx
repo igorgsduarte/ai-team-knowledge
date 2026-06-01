@@ -30,7 +30,6 @@ export default async function Page() {
       <div className="content-stack space-y-6">
         <PageHeader actions={<KnowledgeCreateDrawer />} subtitle={t("subtitle")} title={t("pageTitle")} />
         <KnowledgePageClient
-          authorNames={data.authorNames}
           authors={data.authors}
           cards={data.cards}
           currentUserId={data.currentUserId}

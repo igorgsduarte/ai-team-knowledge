@@ -6,14 +6,12 @@ import { authorizeWorkspaceForCachedRead } from "@/lib/dal/session";
 import { agentsRepository } from "@/lib/repositories/agents-repository";
 import { commentsRepository } from "@/lib/repositories/comments-repository";
 import { knowledgeRepository } from "@/lib/repositories/knowledge-repository";
-import { mcpRepository } from "@/lib/repositories/mcp-repository";
 import { skillsRepository } from "@/lib/repositories/skills-repository";
 import { userSkillsRepository } from "@/lib/repositories/user-skills-repository";
 import { usersRepository, type UserProfile, type WorkspaceUserProfile } from "@/lib/repositories/users-repository";
 import { workspaceInvitesRepository } from "@/lib/repositories/workspace-invites-repository";
 import { workspacesRepository } from "@/lib/repositories/workspaces-repository";
 import type { Agent, Comment, KnowledgeItem, Skill, UserSkill, Workspace, WorkspaceMemberRole } from "@/lib/types/domain";
-import type { McpWorkspaceSettings } from "@/lib/types/mcp";
 import type { WorkspaceInvite } from "@/lib/types/workspace-lifecycle";
 
 const CACHE_REVALIDATE_SECONDS = 60;
@@ -86,8 +84,6 @@ export type ProfilePageData = AuthenticatedPageData & {
 
 export type WorkspaceSettingsPageData = AuthenticatedPageData & {
   invites: WorkspaceInvite[];
-  mcpKeyCount: number;
-  mcpSettings: McpWorkspaceSettings | null;
   stats: {
     fileCount: number;
     memberCount: number;
@@ -173,7 +169,7 @@ const getKnowledgePageDataCached = unstable_cache(
         authorName: authorNames[item.createdBy] ?? UNKNOWN_AUTHOR,
         comments: commentsByEntity[item.id] ?? [],
         commentCount: commentCounts[item.id] ?? 0,
-        content: content ?? item.body ?? item.summary ?? "",
+        content: content ?? item.body ?? "",
         item,
         searchText: `${item.title} ${item.summary ?? ""} ${content ?? item.body ?? ""} ${item.tags.join(" ")}`,
       })),
@@ -216,9 +212,9 @@ const getAgentsPageDataCached = unstable_cache(
         authorName: authorNames[agent.createdBy] ?? UNKNOWN_AUTHOR,
         comments: commentsByEntity[agent.id] ?? [],
         commentCount: commentCounts[agent.id] ?? 0,
-        content: content ?? agent.summary ?? "",
+        content: content ?? agent.body ?? "",
         item: agent,
-        searchText: `${agent.title ?? agent.name} ${agent.description ?? agent.summary ?? ""} ${agent.installationNotes ?? ""} ${content ?? ""} ${(agent.tags ?? []).join(" ")}`,
+        searchText: `${agent.title ?? agent.name} ${agent.description ?? ""} ${agent.installationNotes ?? ""} ${content ?? agent.body ?? ""} ${(agent.tags ?? []).join(" ")}`,
       })),
       tags: collectTags(agents),
     };
@@ -263,10 +259,10 @@ const getSkillsPageDataCached = unstable_cache(
         authorName: authorNames[skill.createdBy] ?? UNKNOWN_AUTHOR,
         comments: commentsByEntity[skill.id] ?? [],
         commentCount: commentCounts[skill.id] ?? 0,
-        content: content ?? skill.prompt ?? "",
+        content: content ?? skill.body ?? "",
         item: skill,
         memberCount: memberCounts[skill.id] ?? 0,
-        searchText: `${skill.title ?? skill.name} ${skill.description ?? ""} ${skill.installationNotes ?? ""} ${content ?? skill.prompt ?? ""} ${(skill.tags ?? []).join(" ")}`,
+        searchText: `${skill.title ?? skill.name} ${skill.description ?? ""} ${skill.installationNotes ?? ""} ${content ?? skill.body ?? ""} ${(skill.tags ?? []).join(" ")}`,
         skill,
         userSkill: userSkillBySkillId[skill.id] ?? null,
       })),
@@ -316,12 +312,10 @@ const getWorkspaceSettingsPageDataCached = unstable_cache(
   async (
     workspaceId: string
   ): Promise<Omit<WorkspaceSettingsPageData, keyof AuthenticatedPageData>> => {
-    const [workspace, stats, invites, mcpSettings, mcpKeyCount] = await Promise.all([
+    const [workspace, stats, invites] = await Promise.all([
       workspacesRepository.getById(workspaceId),
       workspacesRepository.getWorkspaceStats(workspaceId),
       workspaceInvitesRepository.listPendingByWorkspace(workspaceId),
-      mcpRepository.getWorkspaceMcp(workspaceId),
-      mcpRepository.countActiveKeys(workspaceId),
     ]);
     if (!workspace || !stats) {
       throw new Error("WORKSPACE_NOT_FOUND");
@@ -329,8 +323,6 @@ const getWorkspaceSettingsPageDataCached = unstable_cache(
 
     return {
       invites,
-      mcpKeyCount,
-      mcpSettings,
       stats: {
         ...stats,
         status: stats.status ?? "active",

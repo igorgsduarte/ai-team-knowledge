@@ -1,9 +1,5 @@
 import "server-only";
-import {
-  buildSummary,
-  getLatestEntityContent,
-  saveEntityContent,
-} from "@/lib/firebase/entity-content";
+import { buildSummary } from "@/lib/markdown";
 import { getWorkspaceForAccess } from "@/lib/firebase/workspace-access";
 import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { Agent } from "@/lib/types/domain";
@@ -28,10 +24,6 @@ async function assertWorkspaceAllowsWrites(workspaceId: string): Promise<void> {
   }
 }
 
-function isLegacyAgentRecord(data: Record<string, unknown>): boolean {
-  return typeof data.version === "number" && typeof data.storagePath === "string";
-}
-
 export const agentsRepository = {
   async list(workspaceId: string): Promise<Agent[]> {
     const snapshot = await getFirestoreDb()
@@ -41,7 +33,6 @@ export const agentsRepository = {
 
     return snapshot.docs
       .map((doc) => doc.data() as Agent)
-      .filter((item) => !isLegacyAgentRecord(item as unknown as Record<string, unknown>))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
@@ -54,19 +45,12 @@ export const agentsRepository = {
     if (item.workspaceId !== workspaceId) {
       return null;
     }
-    if (isLegacyAgentRecord(item as unknown as Record<string, unknown>)) {
-      return null;
-    }
     return item;
   },
 
   async getContent(workspaceId: string, id: string): Promise<string | null> {
     const item = await this.get(workspaceId, id);
-    if (!item) {
-      return null;
-    }
-
-    return getLatestEntityContent(workspaceId, "agents", id);
+    return item?.body ?? null;
   },
 
   async create(
@@ -87,10 +71,10 @@ export const agentsRepository = {
     const item: Agent = {
       id: crypto.randomUUID(),
       workspaceId,
+      body: input.body,
       title,
       name: title,
       description,
-      summary: description,
       installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags,
       createdBy: input.createdBy,
@@ -102,7 +86,6 @@ export const agentsRepository = {
     }
 
     await getFirestoreDb().collection(firestoreCollections.agents).doc(item.id).set(item);
-    await saveEntityContent(workspaceId, "agents", item.id, input.body, input.createdBy);
     return item;
   },
 
@@ -115,7 +98,6 @@ export const agentsRepository = {
       installationNotes?: string;
       tags?: string[];
       title?: string;
-      authorId: string;
     }
   ): Promise<Agent | null> {
     await assertWorkspaceAllowsWrites(workspaceId);
@@ -127,15 +109,13 @@ export const agentsRepository = {
     const now = new Date().toISOString();
     const title = normalizeOptional(input.title) ?? item.title ?? item.name;
     const description =
-      input.description === undefined
-        ? item.description ?? item.summary
-        : normalizeOptional(input.description);
+      input.description === undefined ? item.description : normalizeOptional(input.description);
     const next: Agent = {
       ...item,
+      body: typeof input.body === "string" ? input.body : item.body,
       title,
       name: title,
       description,
-      summary: description,
       installationNotes: normalizeOptional(input.installationNotes),
       tags: input.tags ?? item.tags,
       updatedAt: now,
@@ -143,15 +123,8 @@ export const agentsRepository = {
     if (!next.description) {
       delete next.description;
     }
-    if (!next.summary) {
-      delete next.summary;
-    }
     if (!next.installationNotes) {
       delete next.installationNotes;
-    }
-
-    if (typeof input.body === "string") {
-      await saveEntityContent(workspaceId, "agents", id, input.body, input.authorId);
     }
 
     await getFirestoreDb().collection(firestoreCollections.agents).doc(id).set(next);
@@ -164,7 +137,7 @@ export const agentsRepository = {
       return;
     }
     const item = doc.data() as Agent;
-    if (item.workspaceId === workspaceId && !isLegacyAgentRecord(item as unknown as Record<string, unknown>)) {
+    if (item.workspaceId === workspaceId) {
       await doc.ref.delete();
     }
   },

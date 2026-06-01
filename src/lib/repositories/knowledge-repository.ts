@@ -1,10 +1,5 @@
 import "server-only";
-import {
-  buildSummary,
-  getLatestEntityContent,
-  saveEntityContent,
-} from "@/lib/firebase/entity-content";
-import { isStorageBucketNotFoundError } from "@/lib/firebase/storage-bucket";
+import { buildSummary } from "@/lib/markdown";
 import { getWorkspaceForAccess } from "@/lib/firebase/workspace-access";
 import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
@@ -22,37 +17,6 @@ async function assertWorkspaceAllowsWrites(workspaceId: string): Promise<void> {
       "workspace is not active"
     );
   }
-}
-
-async function migrateLegacyBody(
-  workspaceId: string,
-  item: KnowledgeItem
-): Promise<string | null> {
-  const legacyBody = item.body?.trim();
-  if (!legacyBody) {
-    return null;
-  }
-
-  const existing = await getLatestEntityContent(workspaceId, "knowledge", item.id);
-  if (existing) {
-    return existing;
-  }
-
-  try {
-    await saveEntityContent(workspaceId, "knowledge", item.id, legacyBody, item.createdBy);
-    const summary = buildSummary(legacyBody);
-    await getFirestoreDb().collection(firestoreCollections.knowledge).doc(item.id).update({
-      summary,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (error) {
-    if (isStorageBucketNotFoundError(error)) {
-      return legacyBody;
-    }
-    throw error;
-  }
-
-  return legacyBody;
 }
 
 export const knowledgeRepository = {
@@ -78,16 +42,7 @@ export const knowledgeRepository = {
 
   async getContent(workspaceId: string, id: string): Promise<string | null> {
     const item = await this.get(workspaceId, id);
-    if (!item) {
-      return null;
-    }
-
-    const content = await getLatestEntityContent(workspaceId, "knowledge", id);
-    if (content) {
-      return content;
-    }
-
-    return migrateLegacyBody(workspaceId, item);
+    return item?.body ?? null;
   },
 
   async listWithContent(
@@ -119,6 +74,7 @@ export const knowledgeRepository = {
       id: crypto.randomUUID(),
       workspaceId,
       title: input.title,
+      body: input.body,
       summary: buildSummary(input.body),
       type: input.type,
       url: input.url,
@@ -129,7 +85,6 @@ export const knowledgeRepository = {
     };
 
     await getFirestoreDb().collection(firestoreCollections.knowledge).doc(item.id).set(item);
-    await saveEntityContent(workspaceId, "knowledge", item.id, input.body, input.createdBy);
     return item;
   },
 
@@ -142,7 +97,6 @@ export const knowledgeRepository = {
       type?: KnowledgeType;
       url?: string;
       tags?: string[];
-      authorId: string;
     }
   ): Promise<KnowledgeItem | null> {
     await assertWorkspaceAllowsWrites(workspaceId);
@@ -155,6 +109,7 @@ export const knowledgeRepository = {
     const next: KnowledgeItem = {
       ...item,
       title: input.title ?? item.title,
+      body: typeof input.body === "string" ? input.body : item.body,
       type: input.type ?? item.type,
       url: input.url ?? item.url,
       tags: input.tags ?? item.tags,
@@ -163,7 +118,6 @@ export const knowledgeRepository = {
 
     if (typeof input.body === "string") {
       next.summary = buildSummary(input.body);
-      await saveEntityContent(workspaceId, "knowledge", id, input.body, input.authorId);
     }
 
     await getFirestoreDb().collection(firestoreCollections.knowledge).doc(id).set(next);

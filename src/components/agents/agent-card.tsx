@@ -1,12 +1,12 @@
 "use client";
 
 import { KeyboardEvent } from "react";
-import { MessageCircle, Trash2 } from "lucide-react";
+import { Bot, MessageCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { deleteAgent } from "@/app/actions/agents";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntityCardAuthor } from "@/components/ui/entity-card-author";
+import { ListingCard } from "@/components/ui/listing-card";
 import { TagList } from "@/components/ui/tag-list";
 import { stripMarkdown } from "@/lib/markdown";
 import type { Agent } from "@/lib/types/domain";
@@ -16,7 +16,7 @@ type AgentCardProps = {
   authorName: string;
   commentCount: number;
   currentUserId: string;
-  onSelect: (agent: Agent) => void;
+  onSelect: () => void;
 };
 
 export function AgentCard({ agent, authorName, commentCount, currentUserId, onSelect }: AgentCardProps) {
@@ -26,49 +26,53 @@ export function AgentCard({ agent, authorName, commentCount, currentUserId, onSe
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(agent);
+      onSelect();
     }
   }
 
   return (
-    <Card
-      className="flex min-h-64 cursor-pointer flex-col transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
-      onClick={() => onSelect(agent)}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-    >
-      <CardHeader className="flex-row items-start justify-between gap-4">
-        <EntityCardAuthor authorName={authorName} createdAt={agent.createdAt} />
-        <div className="flex items-center gap-2">
-          {agent.createdBy === currentUserId ? (
-            <form
-              action={deleteAgent.bind(null, agent.id)}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <Button aria-label={t("delete")} size="icon" type="submit" variant="ghost">
-                <Trash2 size={16} />
-              </Button>
-            </form>
-          ) : null}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
-        <CardTitle>{title}</CardTitle>
-        <TagList tags={agent.tags ?? []} />
-        <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
-          {stripMarkdown(agent.description || agent.summary || "") || t("noContent")}
-        </p>
-        {agent.installationNotes ? (
-          <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
-            {t("installationPreview", { notes: agent.installationNotes })}
-          </p>
-        ) : null}
-      </CardContent>
-      <CardFooter className="gap-2 text-sm text-muted-foreground">
-        <MessageCircle aria-hidden size={16} />
-        <span>{t("comments", { count: commentCount })}</span>
-      </CardFooter>
-    </Card>
+    <div onKeyDown={handleKeyDown}>
+      <ListingCard
+        actions={
+          <div className="flex items-center gap-2">
+            {agent.createdBy === currentUserId ? (
+              <form
+                action={deleteAgent.bind(null, agent.id)}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Button aria-label={t("delete")} size="icon" type="submit" variant="ghost">
+                  <Trash2 size={16} />
+                </Button>
+              </form>
+            ) : null}
+          </div>
+        }
+        description={
+          <>
+            <p className="line-clamp-4">{stripMarkdown(agent.description || agent.body || "") || t("noContent")}</p>
+            {agent.installationNotes ? (
+              <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                {t("installationPreview", { notes: agent.installationNotes })}
+              </p>
+            ) : null}
+            <div className="mt-3">
+              <TagList tags={agent.tags ?? []} />
+            </div>
+          </>
+        }
+        footer={
+          <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+            <EntityCardAuthor authorName={authorName} createdAt={agent.createdAt} />
+            <span className="inline-flex items-center gap-2">
+              <MessageCircle aria-hidden size={16} />
+              <span>{t("comments", { count: commentCount })}</span>
+            </span>
+          </div>
+        }
+        icon={<Bot aria-hidden size={18} strokeWidth={2.1} />}
+        onClick={onSelect}
+        title={title}
+      />
+    </div>
   );
 }

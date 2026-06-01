@@ -21,6 +21,7 @@ type EntityRecordMap = {
 
 type EntityDetailData<TType extends EntityDataType> = {
   author: UserProfile | null;
+  authorNames: Record<string, string>;
   comments: Comment[];
   content: string;
   currentUserId: string;
@@ -86,15 +87,15 @@ async function getEntityContent(
 function fallbackContent(entityType: EntityDataType, entity: EntityRecordMap[EntityDataType]): string {
   if (entityType === "knowledge") {
     const item = entity as KnowledgeItem;
-    return item.body ?? item.summary ?? "";
+    return item.body ?? "";
   }
 
   if (entityType === "skill") {
     const skill = entity as Skill;
-    return skill.prompt ?? "";
+    return skill.body ?? "";
   }
 
-  return (entity as Agent).summary ?? "";
+  return (entity as Agent).body ?? "";
 }
 
 const getEntityDetailDataCached = unstable_cache(
@@ -113,9 +114,17 @@ const getEntityDetailDataCached = unstable_cache(
       commentsRepository.listByEntity(workspaceId, entityType, entityId),
       usersRepository.getUserProfileByWorkspace(workspaceId, entity.createdBy),
     ]);
+    const authorIds = Array.from(new Set([entity.createdBy, ...comments.map((comment) => comment.createdBy)]));
+    const authorProfiles = await Promise.all(
+      authorIds.map((authorId) => usersRepository.getUserProfileByWorkspace(workspaceId, authorId))
+    );
+    const authorNames = Object.fromEntries(
+      authorIds.map((authorId, index) => [authorId, authorProfiles[index]?.name ?? authorProfiles[index]?.email ?? "Membro"])
+    );
 
     return {
       author,
+      authorNames,
       comments,
       content: content ?? fallbackContent(entityType, entity),
       entity,

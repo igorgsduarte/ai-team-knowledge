@@ -31,12 +31,9 @@ export default async function Page() {
       <div className="content-stack space-y-6">
         <PageHeader actions={<SkillCreateDrawer />} subtitle={t("subtitle")} title={t("pageTitle")} />
         <SkillsPageClient
-          authorNames={data.authorNames}
           authors={data.authors}
           cards={data.cards}
-          currentUserId={data.currentUserId}
           tags={data.tags}
-          userSkills={data.userSkills}
         />
       </div>
     </AppShell>

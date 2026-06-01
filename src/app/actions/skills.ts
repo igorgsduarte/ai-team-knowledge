@@ -59,7 +59,6 @@ export async function updateSkill(skillId: string, formData: FormData): Promise<
   }
 
   await skillsRepository.update(auth.workspaceId, skillId, {
-    authorId: auth.userId,
     body: String(formData.get("body") || ""),
     category: String(formData.get("category") || "") || undefined,
     description: String(formData.get("description") || ""),

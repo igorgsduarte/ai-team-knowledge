@@ -1,30 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  createWorkspaceInviteFromForm,
-  revokeWorkspaceInviteFromFormAction,
-} from "@/app/actions/workspace-invites";
+import { revokeWorkspaceInviteFromFormAction } from "@/app/actions/workspace-invites";
+import { TeamInviteDrawer } from "@/components/team/team-invite-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { WorkspaceMember } from "@/lib/types/domain";
 import type { WorkspaceInvite } from "@/lib/types/workspace-lifecycle";
-
-function SubmitInviteButton() {
-  const t = useTranslations("WorkspaceSettings");
-
-  return (
-    <Button type="submit">
-      {t("sendInvite")}
-    </Button>
-  );
-}
 
 function RevokeInviteButton() {
   const t = useTranslations("WorkspaceSettings");
@@ -46,11 +31,14 @@ export function WorkspaceMembersPanel({
   const t = useTranslations("WorkspaceSettings");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("membersTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-5">
+    <section className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-bold text-foreground">{t("membersTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{t("membersSubtitle")}</p>
+        </div>
+        <TeamInviteDrawer actorRole="owner" />
+      </div>
       <Table>
         <TableHeader>
           <TableRow>
@@ -72,18 +60,6 @@ export function WorkspaceMembersPanel({
         </TableBody>
       </Table>
       <Separator />
-      <form action={createWorkspaceInviteFromForm} className="space-y-3">
-        <div className="grid gap-2">
-          <Label htmlFor="invite-email">{t("inviteEmailLabel")}</Label>
-          <Input
-            id="invite-email"
-            name="email"
-            required
-            type="email"
-          />
-        </div>
-        <SubmitInviteButton />
-      </form>
       {invites.length > 0 ? (
         <ul className="divide-y divide-border">
           {invites.map((invite) => (
@@ -102,7 +78,6 @@ export function WorkspaceMembersPanel({
       ) : (
         <EmptyState className="min-h-28" title={t("noPendingInvites")} />
       )}
-      </CardContent>
-    </Card>
+    </section>
   );
 }

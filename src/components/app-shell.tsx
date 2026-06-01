@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ReactNode } from "react";
-import { BookOpen, Bot, Settings, Sparkles, User, Users } from "lucide-react";
+import { BookOpen, Bot, ChevronRight, LogOut, Settings, Sparkles, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { SignOutButton } from "@/components/sign-out-button";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Separator } from "@/components/ui/separator";
+import { signOutAction } from "@/app/actions/auth";
 import { getAuthContext } from "@/lib/firebase/auth";
 import { cn } from "@/lib/utils";
 
@@ -35,31 +34,35 @@ export async function AppShell({
   const shell = await getTranslations("Shell");
   const auth = await getAuthContext();
   const displayName = workspaceName ?? "Workspace";
+  const initials = (auth?.email || "User")
+    .split(/[\s@._-]+/)
+    .map((part: string) => part[0])
+    .filter(Boolean)
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const sectionLabel =
+    section === "profile"
+      ? shell("breadcrumbs.settings")
+      : section === "workspaceSettings"
+        ? shell("breadcrumbs.admin")
+        : shell(`nav.${section}`);
 
   return (
-    <div className="grid min-h-screen bg-background text-foreground lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="flex flex-col border-b border-sidebar-border bg-sidebar px-4 py-3 text-sidebar-foreground lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
+    <div className="min-h-screen bg-background text-foreground lg:pl-16">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-16 border-r border-sidebar-border bg-sidebar py-4 text-sidebar-foreground lg:flex lg:flex-col lg:items-center">
         <Link
-          className="flex h-12 items-center gap-3 border-b border-sidebar-border text-sm font-extrabold outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-sidebar-primary outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30"
           href="/knowledge"
+          title={shell("brand")}
         >
-          <span className="inline-flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-xs font-extrabold text-sidebar-accent-foreground">
+          <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-md bg-sidebar-accent text-xs font-black text-sidebar-primary">
             TK
           </span>
-          <span className="truncate">{shell("brand")}</span>
+          <span className="sr-only">{shell("brand")}</span>
         </Link>
 
-        <div className="my-4 flex items-center gap-3 rounded-lg border border-sidebar-border bg-card p-3 shadow-sm">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-xs font-extrabold text-primary">
-            A
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold">{displayName}</p>
-            <span className="text-xs text-muted-foreground">{shell("workspaceActive")}</span>
-          </div>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-1" aria-label={shell("brand")}>
+        <nav aria-label={shell("brand")} className="mt-8 flex flex-1 flex-col items-center gap-2">
           {items.map((item) => {
             const Icon = item.icon;
             const active = section === item.key;
@@ -67,54 +70,82 @@ export async function AppShell({
               <Link
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold text-muted-strong outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
-                  active && "bg-sidebar-accent text-sidebar-accent-foreground"
+                  "group relative inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none transition-all hover:-translate-y-0.5 hover:bg-sidebar-accent hover:text-sidebar-primary focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
+                  active && "bg-sidebar-accent text-sidebar-primary"
                 )}
                 href={item.href}
                 key={item.href}
+                title={shell(`nav.${item.key}`)}
               >
-                <Icon aria-hidden size={16} strokeWidth={2.4} />
-                <span>{shell(`nav.${item.key}`)}</span>
+                <Icon aria-hidden size={18} strokeWidth={2.1} />
+                <span className="pointer-events-none absolute left-full ml-3 hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground shadow-sm group-hover:block">
+                  {shell(`nav.${item.key}`)}
+                </span>
               </Link>
             );
           })}
         </nav>
 
-        <Separator className="my-3" />
+        <Separator className="my-3 w-8" />
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-end px-3 py-1">
-            <ThemeToggle />
-          </div>
+        <div className="flex w-full flex-col items-center gap-2 px-2">
           {auth?.role === "owner" ? (
             <Link
               aria-current={section === "workspaceSettings" ? "page" : undefined}
               className={cn(
-                "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold text-muted-strong outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
-                section === "workspaceSettings" && "bg-sidebar-accent text-sidebar-accent-foreground"
+                "group relative inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none transition-all hover:-translate-y-0.5 hover:bg-sidebar-accent hover:text-sidebar-primary focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
+                section === "workspaceSettings" && "bg-sidebar-accent text-sidebar-primary"
               )}
               href="/workspace/settings"
+              title={shell("nav.workspaceSettings")}
             >
-              <Settings aria-hidden size={16} strokeWidth={2.4} />
-              <span>{shell("nav.workspaceSettings")}</span>
+              <Settings aria-hidden size={18} strokeWidth={2.1} />
+              <span className="pointer-events-none absolute left-full ml-3 hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground shadow-sm group-hover:block">
+                {shell("nav.workspaceSettings")}
+              </span>
             </Link>
           ) : null}
+          <form action={signOutAction}>
+            <button
+              aria-label={shell("nav.logout")}
+              className="group relative inline-flex size-11 items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground shadow-none transition-all hover:-translate-y-0.5 hover:bg-sidebar-accent hover:text-sidebar-primary focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30"
+              title={shell("nav.logout")}
+              type="submit"
+            >
+              <LogOut aria-hidden size={18} strokeWidth={2.1} />
+              <span className="pointer-events-none absolute left-full ml-3 hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground shadow-sm group-hover:block">
+                {shell("nav.logout")}
+              </span>
+            </button>
+          </form>
           <Link
             aria-current={section === "profile" ? "page" : undefined}
             className={cn(
-              "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold text-muted-strong outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
-              section === "profile" && "bg-sidebar-accent text-sidebar-accent-foreground"
+              "group relative mt-2 inline-flex size-9 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/30",
+              section === "profile" && "ring-2 ring-sidebar-ring/40"
             )}
             href="/profile"
+            title={shell("nav.profile")}
           >
-            <User aria-hidden size={16} strokeWidth={2.4} />
-            <span>{shell("nav.profile")}</span>
+            <span aria-hidden>{initials}</span>
+            <span className="sr-only">{shell("nav.profile")}</span>
+            <span className="pointer-events-none absolute left-full ml-3 hidden rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground shadow-sm group-hover:block">
+              {shell("nav.profile")}
+            </span>
           </Link>
-          <SignOutButton />
         </div>
       </aside>
 
-      <main className="min-w-0 bg-background p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="min-w-0 bg-background px-4 py-6 sm:px-6 lg:px-12 lg:py-8">
+        <div className="mx-auto w-full max-w-[1400px]">
+          <header className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
+            <span>{displayName}</span>
+            <ChevronRight aria-hidden size={14} />
+            <span className="font-semibold text-foreground">{sectionLabel}</span>
+          </header>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

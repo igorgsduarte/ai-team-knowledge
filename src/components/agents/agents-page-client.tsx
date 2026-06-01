@@ -1,24 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AgentCard } from "@/components/agents/agent-card";
-import { AgentDetailDrawer } from "@/components/agents/agent-detail-drawer";
 import { EntityListToolbar } from "@/components/ui/entity-list-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { Agent, Comment } from "@/lib/types/domain";
+import type { Agent } from "@/lib/types/domain";
 
 type AgentCardView = {
   agent: Agent;
   authorName: string;
-  comments: Comment[];
   commentCount: number;
-  content: string;
   searchText: string;
 };
 
 type AgentsPageClientProps = {
-  authorNames: Record<string, string>;
   authors: AuthorOption[];
   cards: AgentCardView[];
   currentUserId: string;
@@ -26,17 +23,16 @@ type AgentsPageClientProps = {
 };
 
 export function AgentsPageClient({
-  authorNames,
   authors,
   cards,
   currentUserId,
   tags,
 }: AgentsPageClientProps) {
   const t = useTranslations("Agents");
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const visible = useMemo(
     () =>
@@ -49,7 +45,6 @@ export function AgentsPageClient({
       ),
     [authorId, cards, query, tag]
   );
-  const selected = selectedId ? cards.find((card) => card.agent.id === selectedId) ?? null : null;
 
   return (
     <>
@@ -64,7 +59,7 @@ export function AgentsPageClient({
         tag={tag}
         tags={tags}
       />
-      <section className="entity-list-grid">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((card) => (
           <AgentCard
             agent={card.agent}
@@ -72,25 +67,11 @@ export function AgentsPageClient({
             commentCount={card.commentCount}
             currentUserId={currentUserId}
             key={card.agent.id}
-            onSelect={() => setSelectedId(card.agent.id)}
+            onSelect={() => router.push(`/agents/${card.agent.id}`)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
       </section>
-      <AgentDetailDrawer
-        agent={selected?.agent ?? null}
-        authorName={selected?.authorName ?? ""}
-        authorNames={authorNames}
-        content={selected?.content ?? ""}
-        currentUserId={currentUserId}
-        initialComments={selected?.comments ?? []}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedId(null);
-          }
-        }}
-        open={selected !== null}
-      />
     </>
   );
 }

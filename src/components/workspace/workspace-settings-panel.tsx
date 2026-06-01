@@ -5,7 +5,6 @@ import { renameWorkspaceFromForm } from "@/app/actions/workspace-settings";
 import type { WorkspaceStats } from "@/app/actions/workspace-settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -23,11 +22,10 @@ export function WorkspaceSettingsPanel({ stats }: { stats: WorkspaceStats }) {
   const t = useTranslations("WorkspaceSettings");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("generalTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-5">
+    <section className="space-y-5">
+      <div className="space-y-1">
+        <h2 className="text-2xl font-bold text-foreground">{t("generalTitle")}</h2>
+      </div>
       <form action={renameWorkspaceFromForm} className="space-y-3">
         <div className="grid gap-2">
           <Label htmlFor="workspace-name">{t("nameLabel")}</Label>
@@ -47,7 +45,6 @@ export function WorkspaceSettingsPanel({ stats }: { stats: WorkspaceStats }) {
           <Badge variant="outline">{t("status", { status: stats.status })}</Badge>
         </div>
       </div>
-      </CardContent>
-    </Card>
+    </section>
   );
 }

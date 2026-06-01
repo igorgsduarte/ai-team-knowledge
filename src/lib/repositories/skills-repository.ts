@@ -1,10 +1,5 @@
 import "server-only";
-import {
-  buildSummary,
-  getLatestEntityContent,
-  saveEntityContent,
-} from "@/lib/firebase/entity-content";
-import { isStorageBucketNotFoundError } from "@/lib/firebase/storage-bucket";
+import { buildSummary } from "@/lib/markdown";
 import { getWorkspaceForAccess } from "@/lib/firebase/workspace-access";
 import { firestoreCollections, getFirestoreDb } from "@/lib/firebase/firestore";
 import type { Skill } from "@/lib/types/domain";
@@ -27,37 +22,6 @@ async function assertWorkspaceAllowsWrites(workspaceId: string): Promise<void> {
       "workspace is not active"
     );
   }
-}
-
-async function migrateLegacyPrompt(
-  workspaceId: string,
-  item: Skill
-): Promise<string | null> {
-  const legacyContent = (item.prompt ?? item.description ?? "").trim();
-  if (!legacyContent) {
-    return null;
-  }
-
-  const existing = await getLatestEntityContent(workspaceId, "skill", item.id);
-  if (existing) {
-    return existing;
-  }
-
-  try {
-    await saveEntityContent(workspaceId, "skill", item.id, legacyContent, item.createdBy);
-    const summary = buildSummary(legacyContent);
-    await getFirestoreDb().collection(firestoreCollections.skills).doc(item.id).update({
-      description: summary,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (error) {
-    if (isStorageBucketNotFoundError(error)) {
-      return legacyContent;
-    }
-    throw error;
-  }
-
-  return legacyContent;
 }
 
 export const skillsRepository = {
@@ -83,16 +47,7 @@ export const skillsRepository = {
 
   async getContent(workspaceId: string, id: string): Promise<string | null> {
     const item = await this.get(workspaceId, id);
-    if (!item) {
-      return null;
-    }
-
-    const content = await getLatestEntityContent(workspaceId, "skill", id);
-    if (content) {
-      return content;
-    }
-
-    return migrateLegacyPrompt(workspaceId, item);
+    return item?.body ?? null;
   },
 
   async listWithContent(workspaceId: string): Promise<Array<Skill & { content: string | null }>> {
@@ -124,6 +79,7 @@ export const skillsRepository = {
     const item: Skill = {
       id: crypto.randomUUID(),
       workspaceId,
+      body: input.body,
       title,
       name: title,
       description,
@@ -142,7 +98,6 @@ export const skillsRepository = {
     }
 
     await getFirestoreDb().collection(firestoreCollections.skills).doc(item.id).set(item);
-    await saveEntityContent(workspaceId, "skill", item.id, input.body, input.createdBy);
     return item;
   },
 
@@ -156,7 +111,6 @@ export const skillsRepository = {
       installationNotes?: string;
       tags?: string[];
       title?: string;
-      authorId: string;
     }
   ): Promise<Skill | null> {
     await assertWorkspaceAllowsWrites(workspaceId);
@@ -173,6 +127,7 @@ export const skillsRepository = {
       input.description === undefined ? item.description : normalizeOptional(input.description);
     const next: Skill = {
       ...item,
+      body: typeof input.body === "string" ? input.body : item.body,
       title,
       name: title,
       category: nextCategory,
@@ -189,10 +144,6 @@ export const skillsRepository = {
     }
     if (!next.installationNotes) {
       delete next.installationNotes;
-    }
-
-    if (typeof input.body === "string") {
-      await saveEntityContent(workspaceId, "skill", id, input.body, input.authorId);
     }
 
     await getFirestoreDb().collection(firestoreCollections.skills).doc(id).set(next);

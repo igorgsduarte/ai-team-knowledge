@@ -63,7 +63,6 @@ export async function updateKnowledge(knowledgeId: string, formData: FormData): 
   }
 
   await knowledgeRepository.update(auth.workspaceId, knowledgeId, {
-    authorId: auth.userId,
     body: String(formData.get("body") || ""),
     tags: parseTags(formData.get("tags")),
     title: String(formData.get("title") || item.title),

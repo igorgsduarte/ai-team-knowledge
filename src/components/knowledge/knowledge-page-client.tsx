@@ -1,24 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { KnowledgeCard } from "@/components/knowledge/knowledge-card";
-import { KnowledgeDetailDrawer } from "@/components/knowledge/knowledge-detail-drawer";
 import { KnowledgeToolbar } from "@/components/knowledge/knowledge-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { Comment, KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
+import type { KnowledgeItem, KnowledgeType } from "@/lib/types/domain";
 
 type KnowledgeCardView = {
   authorName: string;
-  comments: Comment[];
   commentCount: number;
-  content: string;
   item: KnowledgeItem;
   searchText: string;
 };
 
 type KnowledgePageClientProps = {
-  authorNames: Record<string, string>;
   authors: AuthorOption[];
   cards: KnowledgeCardView[];
   currentUserId: string;
@@ -30,18 +27,17 @@ function matchesType(item: KnowledgeItem, type: "all" | KnowledgeType): boolean 
 }
 
 export function KnowledgePageClient({
-  authorNames,
   authors,
   cards,
   currentUserId,
   tags,
 }: KnowledgePageClientProps) {
   const t = useTranslations("Knowledge");
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
   const [type, setType] = useState<"all" | KnowledgeType>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const visible = useMemo(
     () =>
@@ -57,7 +53,6 @@ export function KnowledgePageClient({
       }),
     [authorId, cards, query, tag, type]
   );
-  const selected = selectedId ? cards.find((card) => card.item.id === selectedId) ?? null : null;
 
   return (
     <>
@@ -73,7 +68,7 @@ export function KnowledgePageClient({
         tags={tags}
         type={type}
       />
-      <section className="entity-list-grid">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((card) => (
           <KnowledgeCard
             authorName={card.authorName}
@@ -81,25 +76,11 @@ export function KnowledgePageClient({
             currentUserId={currentUserId}
             item={card.item}
             key={card.item.id}
-            onSelect={() => setSelectedId(card.item.id)}
+            onSelect={() => router.push(`/knowledge/${card.item.id}`)}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
       </section>
-      <KnowledgeDetailDrawer
-        authorName={selected?.authorName ?? ""}
-        authorNames={authorNames}
-        content={selected?.content ?? ""}
-        currentUserId={currentUserId}
-        initialComments={selected?.comments ?? []}
-        item={selected?.item ?? null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedId(null);
-          }
-        }}
-        open={selected !== null}
-      />
     </>
   );
 }

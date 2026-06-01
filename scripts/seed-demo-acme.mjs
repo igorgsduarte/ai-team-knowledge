@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -212,26 +211,6 @@ async function seedFirestoreUser(db, user, uid) {
   );
 }
 
-async function seedMarkdownContent(db, bucket, entityType, entityId, content, authorId) {
-  const path = `workspaces/${workspaceId}/${entityType}/${entityId}/v1.md`;
-  await bucket.file(path).save(content, { contentType: "text/markdown" });
-  await db.collection("files").doc(`${entityType}-${entityId}-file-1`).set(
-    {
-      id: `${entityType}-${entityId}-file-1`,
-      workspaceId,
-      entityType,
-      entityId,
-      path,
-      version: 1,
-      authorId,
-      contentHash: createHash("sha256").update(content).digest("hex"),
-      contentType: "text/markdown",
-      createdAt: now,
-    },
-    { merge: true }
-  );
-}
-
 async function main() {
   initFirebase();
 
@@ -328,6 +307,7 @@ async function main() {
         workspaceId,
         title: entry.title,
         name: entry.title,
+        body: entry.body,
         description: entry.description,
         installationNotes: entry.installationNotes,
         tags: entry.tags,
@@ -406,8 +386,8 @@ async function main() {
         workspaceId,
         title: entry.title,
         name: entry.title,
+        body: entry.body,
         description: entry.description,
-        summary: entry.description,
         installationNotes: entry.installationNotes,
         tags: entry.tags,
         createdBy: entry.createdBy,
@@ -430,34 +410,6 @@ async function main() {
     },
     { merge: true }
   );
-
-  const agentsMarkdown = `# Agents\n\n## Papel\nAssistente do workspace Acme.\n\n## Stack\nNext.js, Firebase, Playwright.\n\n## Convenções\n- Knowledge como home\n- Drawers com markdown\n- MCP oculto na UI`;
-
-  try {
-    const { getStorage } = await import("firebase-admin/storage");
-    const bucket = getStorage().bucket();
-    for (const entry of skillEntries) {
-      await seedMarkdownContent(db, bucket, "skill", entry.id, entry.body, demoId);
-    }
-    for (const entry of agentEntries) {
-      await seedMarkdownContent(db, bucket, "agents", entry.id, entry.body, entry.createdBy);
-    }
-    await seedMarkdownContent(db, bucket, "agents", "agents-md", agentsMarkdown, demoId);
-    await db.collection("agents").doc("agents-seed-1").set(
-      {
-        id: "agents-seed-1",
-        workspaceId,
-        version: 1,
-        status: "published",
-        authorId: demoId,
-        storagePath: `workspaces/${workspaceId}/agents/agents-md/v1.md`,
-        createdAt: now,
-      },
-      { merge: true }
-    );
-  } catch (error) {
-    console.warn("Markdown storage seed skipped:", error?.message || error);
-  }
 
   console.log(`Firestore seed complete for workspace "${workspaceId}".`);
   console.log(`Password: ${password}`);

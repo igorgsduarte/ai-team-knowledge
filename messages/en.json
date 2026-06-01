@@ -26,6 +26,10 @@
     "brand": "TeamKnowledge",
     "workspaceEyebrow": "Workspace Acme",
     "workspaceActive": "Active workspace",
+    "breadcrumbs": {
+      "admin": "Admin",
+      "settings": "Settings"
+    },
     "nav": {
       "knowledge": "Knowledge",
       "skills": "Skills",
@@ -280,6 +284,9 @@
     "memberCount": "{count} members",
     "status": "Status: {status}",
     "membersTitle": "Members and invites",
+    "membersSubtitle": "Manage roles, status, and pending invitations.",
+    "tabWorkspace": "Workspace",
+    "tabMembers": "Members",
     "columnUser": "User",
     "columnRole": "Role",
     "columnStatus": "Status",

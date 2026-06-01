@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { FloatingThemeToggle } from "@/components/theme/floating-theme-toggle";
 import { SESSION_EXPIRED_PATH } from "@/lib/auth/cookies";
 import { verifySessionOptional } from "@/lib/dal/session";
 
@@ -9,5 +10,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect(SESSION_EXPIRED_PATH);
   }
 
-  return children;
+  return (
+    <>
+      <FloatingThemeToggle />
+      {children}
+    </>
+  );
 }

@@ -1,19 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { MySkillsPanel } from "@/components/skills/my-skills-panel";
 import { SkillCard } from "@/components/skills/skill-card";
-import { SkillDetailDrawer } from "@/components/skills/skill-detail-drawer";
 import { EntityListToolbar } from "@/components/ui/entity-list-toolbar";
 import { matchesEntityFilters, type AuthorOption } from "@/lib/entity-list-filters";
-import type { Comment, Skill, UserSkill } from "@/lib/types/domain";
+import type { Skill, UserSkill } from "@/lib/types/domain";
 
 type SkillCardView = {
   authorName: string;
-  comments: Comment[];
   commentCount: number;
-  content: string;
   memberCount: number;
   searchText: string;
   skill: Skill;
@@ -21,30 +18,21 @@ type SkillCardView = {
 };
 
 type SkillsPageClientProps = {
-  authorNames: Record<string, string>;
   authors: AuthorOption[];
   cards: SkillCardView[];
-  currentUserId: string;
   tags: string[];
-  userSkills: UserSkill[];
 };
 
 export function SkillsPageClient({
-  authorNames,
   authors,
   cards,
-  currentUserId,
   tags,
-  userSkills,
 }: SkillsPageClientProps) {
   const t = useTranslations("Skills");
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [authorId, setAuthorId] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const skills = useMemo(() => cards.map((card) => card.skill), [cards]);
-  const selected = selectedId ? cards.find((card) => card.skill.id === selectedId) ?? null : null;
 
   const visible = useMemo(
     () =>
@@ -60,7 +48,6 @@ export function SkillsPageClient({
 
   return (
     <>
-      <MySkillsPanel skills={skills} userSkills={userSkills} />
       <EntityListToolbar
         authorId={authorId}
         authors={authors}
@@ -72,34 +59,20 @@ export function SkillsPageClient({
         tag={tag}
         tags={tags}
       />
-      <section className="entity-list-grid">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((card) => (
           <SkillCard
             authorName={card.authorName}
             commentCount={card.commentCount}
             key={card.skill.id}
             memberCount={card.memberCount}
-            onSelect={() => setSelectedId(card.skill.id)}
+            onSelect={() => router.push(`/skills/${card.skill.id}`)}
             skill={card.skill}
             userSkill={card.userSkill}
           />
         ))}
         {visible.length === 0 ? <p className="empty-state">{t("empty")}</p> : null}
       </section>
-      <SkillDetailDrawer
-        authorName={selected?.authorName ?? ""}
-        authorNames={authorNames}
-        content={selected?.content ?? ""}
-        currentUserId={currentUserId}
-        initialComments={selected?.comments ?? []}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedId(null);
-          }
-        }}
-        open={selected !== null}
-        skill={selected?.skill ?? null}
-      />
     </>
   );
 }

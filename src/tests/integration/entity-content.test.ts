@@ -143,11 +143,11 @@ describe("entity content helpers", () => {
       workspaceId: workspaceId ?? "ws-a",
     }));
     mocks.repositories.agents.get.mockImplementation(async (workspaceId: string) => ({
+      body: `body-${workspaceId}`,
       createdAt: "2026-05-31T00:00:00.000Z",
       createdBy: "author-1",
       id: "agent-1",
       name: "Agent",
-      summary: `summary-${workspaceId}`,
       updatedAt: "2026-05-31T00:00:00.000Z",
       workspaceId,
     }));
@@ -159,9 +159,9 @@ describe("entity content helpers", () => {
     const secondA = await loadAgentDetailData("agent-1", "ws-a");
     const firstB = await loadAgentDetailData("agent-1", "ws-b");
 
-    expect(firstA?.content).toBe("summary-ws-a");
-    expect(secondA?.content).toBe("summary-ws-a");
-    expect(firstB?.content).toBe("summary-ws-b");
+    expect(firstA?.content).toBe("body-ws-a");
+    expect(secondA?.content).toBe("body-ws-a");
+    expect(firstB?.content).toBe("body-ws-b");
     expect(mocks.repositories.agents.get).toHaveBeenCalledTimes(2);
     expect(mocks.repositories.agents.get).toHaveBeenNthCalledWith(1, "ws-a", "agent-1");
     expect(mocks.repositories.agents.get).toHaveBeenNthCalledWith(2, "ws-b", "agent-1");

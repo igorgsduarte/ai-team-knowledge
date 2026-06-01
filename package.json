@@ -27,7 +27,7 @@
     "@uiw/react-md-editor": "^4.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "firebase": "^12.4.0",
+    "firebase": "^12.14.0",
     "firebase-admin": "^13.0.0",
     "lucide-react": "^1.17.0",
     "next": "^16.2.5",
